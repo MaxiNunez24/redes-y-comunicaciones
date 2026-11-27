@@ -70,4 +70,14 @@ Todo sobre ICMPv6
 |-> Dentro de ND -> RA / RS (DCHP)
               |-> NS / NA (ARP)
 
-- **ND**: Net
+- **ND**: Neighbor Discovery, es un protocolo que reemplaza a ARP en IPv6 y se utiliza para descubrir otros dispositivos en la misma red local, resolver direcciones IP a direcciones MAC y mantener información sobre los vecinos de la red.
+
+- **RA**: Router Advertisement, es un mensaje enviado por los routers para anunciar su presencia y proporcionar información de configuración a los dispositivos en la red local.
+
+- **RS**: Router Solicitation, es un mensaje enviado por los dispositivos para solicitar información de configuración a los routers en la red local.
+
+- **NS**: Neighbor Solicitation, es un mensaje enviado por los dispositivos para solicitar la dirección MAC de un vecino en la red local.
+
+- **NA**: Neighbor Advertisement, es un mensaje enviado por los dispositivos para responder a una solicitud de dirección MAC de un vecino en la red local.
+
+- **SLAAC**: Stateless Address Autoconfiguration, es un mecanismo que permite a los dispositivos configurar automáticamente sus direcciones IPv6 sin necesidad de un servidor DHCP. Los dispositivos pueden generar su propia dirección IPv6 utilizando la información proporcionada por los routers a través de los mensajes RA.
