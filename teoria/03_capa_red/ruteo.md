@@ -6,7 +6,7 @@ El ruteo es el proceso de determinar la ruta que deben seguir los paquetes de da
 ## Router vs Host
 El router es un dispositivo de red que se encarga de recibir, analizar y reenviar los paquetes de datos hacia su destino final, mientras que un host es un dispositivo final que se conecta a la red y puede enviar y recibir datos. Los routers operan en la capa de red del modelo OSI y utilizan direcciones IP para enrutar los paquetes, mientras que los hosts pueden ser computadoras, servidores, teléfonos inteligentes u otros dispositivos que utilizan la red para comunicarse.
 
-- La diferencia principal es que los routers tienen como máximo 2 interfaces de red, mientras que los hosts pueden tener múltiples interfaces de red. Los routers también tienen la capacidad de tomar decisiones de enrutamiento y determinar la mejor ruta para enviar los paquetes, mientras que los hosts simplemente envían y reciben datos sin preocuparse por el enrutamiento.
+- La diferencia principal es que los routers tienen 2 o más interfaces de red y reenvían paquetes entre ellas (en Linux, `/proc/sys/net/ipv4/ip_forward = 1`), mientras que un host, aunque tenga varias interfaces, no reenvía paquetes que no son para él. Los routers también tienen la capacidad de tomar decisiones de enrutamiento y determinar la mejor ruta para enviar los paquetes, mientras que los hosts simplemente envían y reciben datos sin preocuparse por el enrutamiento.
 
 ## Tabla de Ruteo
 Una tabla de ruteo es una estructura de datos que contiene información sobre las rutas disponibles en una red y se utiliza para determinar la mejor ruta para enviar paquetes de datos hacia su destino. Cada entrada en la tabla de ruteo contiene información sobre la dirección de destino, la máscara de subred, la dirección del siguiente salto (next hop) y la interfaz de salida que se debe utilizar para enviar los paquetes. Los routers utilizan estas tablas para tomar decisiones de enrutamiento y garantizar que los paquetes lleguen a su destino de manera eficiente y confiable.
@@ -33,7 +33,7 @@ Una tabla de ruteo es una estructura de datos que contiene información sobre la
               collisions:0
     ```
     - Ejemplo añadido de una ip `ifconfig eth0:1 192.168.1.101 netmask 255.255.255.0` - resultado:
-        Agrega a la tabla de ruteo una nueva dirección IP a la interfaz eth0, con la dirección IP 192.168.1.101.
+        Agrega una nueva dirección IP (192.168.1.101) a la interfaz eth0; como consecuencia aparece en la tabla de ruteo la red directamente conectada 192.168.1.0/24.
 
 - ip: Muestra o modifica la configuración de las interfaces de red del sistema operativo, incluyendo direcciones IP, máscaras de subred y direcciones MAC. Es una herramienta más moderna y versátil que ifconfig.
     - Ejemplo muestra `ip addr show` - salida:
@@ -53,7 +53,7 @@ Una tabla de ruteo es una estructura de datos que contiene información sobre la
     ```
 
     - Ejemplo añade una ip `ip addr add 192.168.1.101/24 dev eth0` - resultado:
-        Agrega a la tabla de ruteo una nueva dirección IP a la interfaz eth0, con la dirección IP 192.168.1.101.
+        Agrega una nueva dirección IP (192.168.1.101) a la interfaz eth0; como consecuencia aparece en la tabla de ruteo la red directamente conectada 192.168.1.0/24.
     
     - Ejemplo añade una ruta por defecto (gateway) `ip route add default via 192.168.1.1` - resultado:
         Agrega a la tabla de ruteo una nueva ruta por defecto (gateway) a través de la dirección IP 192.168.1.1.

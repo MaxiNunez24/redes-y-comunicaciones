@@ -1,0 +1,944 @@
+<title>Repaso Parcial Redes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: una columna de lectura (~68ch), barra de pestañas fija arriba, capas TCP/IP codificadas por color como en Wireshark */
+:root{
+  --bg:#f3f6f8; --surface:#ffffff; --sunk:#e9eef2; --fg:#13202a; --muted:#566874; --line:#d5dee4;
+  --accent:#0a6a86; --accent-ink:#ffffff; --accent-soft:#dcedf2;
+  --app:#6b4fc9; --tr:#24814f; --net:#b26a07; --link:#b8392f;
+  --app-soft:#ece7fb; --tr-soft:#e2f2e9; --net-soft:#f8eddc; --link-soft:#f8e3e1;
+  --ok:#24814f; --warn:#b26a07; --bad:#b8392f;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e151b; --surface:#152029; --sunk:#1b2833; --fg:#e2eaef; --muted:#93a5b1; --line:#283a47;
+  --accent:#53bfdc; --accent-ink:#06141a; --accent-soft:#163543;
+  --app:#a893f2; --tr:#5fc58d; --net:#e6a446; --link:#ef7f74;
+  --app-soft:#251f3d; --tr-soft:#15301f; --net-soft:#33260f; --link-soft:#3a1d1b;
+  --ok:#5fc58d; --warn:#e6a446; --bad:#ef7f74; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e151b; --surface:#152029; --sunk:#1b2833; --fg:#e2eaef; --muted:#93a5b1; --line:#283a47;
+  --accent:#53bfdc; --accent-ink:#06141a; --accent-soft:#163543;
+  --app:#a893f2; --tr:#5fc58d; --net:#e6a446; --link:#ef7f74;
+  --app-soft:#251f3d; --tr-soft:#15301f; --net-soft:#33260f; --link-soft:#3a1d1b;
+  --ok:#5fc58d; --warn:#e6a446; --bad:#ef7f74; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:46rem;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,h4{line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:1.65rem;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.3rem;font-weight:700;margin-top:.5rem}
+h3{font-size:1.05rem;font-weight:600}
+p{margin:0}
+a{color:var(--accent)}
+code,kbd,.mono{font-family:var(--f-mono);font-size:.88em}
+code{background:var(--sunk);padding:.08em .35em;border-radius:4px;overflow-wrap:anywhere}
+pre{font-family:var(--f-mono);font-size:.82rem;line-height:1.5;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:.75rem .85rem;margin:0;overflow-x:auto;white-space:pre}
+ul,ol{margin:0;padding-left:1.25rem;display:grid;gap:.35rem}
+strong{font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Cabecera */
+.top{padding-block:1.25rem .75rem;display:grid;gap:.7rem}
+.eyebrow{font-family:var(--f-mono);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);max-width:62ch}
+.frame{display:flex;border-radius:6px;overflow:hidden;font-family:var(--f-mono);font-size:.7rem;font-weight:600;border:1px solid var(--line)}
+.frame span{padding:.35rem .4rem;white-space:nowrap;text-align:center}
+.frame .l{background:var(--link-soft);color:var(--link)}
+.frame .n{background:var(--net-soft);color:var(--net)}
+.frame .t{background:var(--tr-soft);color:var(--tr)}
+.frame .a{background:var(--app-soft);color:var(--app);flex:1}
+.frame-cap{font-size:.78rem;color:var(--muted)}
+
+/* Pestañas */
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:.25rem;overflow-x:auto;scrollbar-width:none;padding-block:.45rem}
+.tabs .wrap::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1px solid transparent;background:transparent;color:var(--muted);font:500 .9rem var(--f-body);padding:.45rem .8rem;border-radius:999px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.tab:hover:not([aria-selected="true"]){background:var(--sunk);color:var(--fg)}
+
+main{padding-block:1.25rem 4rem}
+section.view{display:grid;gap:1.1rem}
+.intro{color:var(--muted)}
+
+/* Bloques plegables */
+details.topic{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+details.topic>summary{list-style:none;cursor:pointer;padding:.85rem 1rem;display:flex;gap:.6rem;align-items:center}
+details.topic>summary::-webkit-details-marker{display:none}
+details.topic>summary::after{content:"+";margin-left:auto;font-family:var(--f-mono);color:var(--muted);font-size:1.1rem}
+details.topic[open]>summary::after{content:"–"}
+details.topic>summary h3{flex:1;min-width:0}
+.body{padding:0 1rem 1rem;display:grid;gap:.8rem;min-width:0}
+.body h4{font-size:.95rem;font-weight:600;margin-top:.35rem}
+.layer{width:.55rem;align-self:stretch;border-radius:3px;flex:0 0 auto}
+.layer.a{background:var(--app)} .layer.t{background:var(--tr)} .layer.n{background:var(--net)} .layer.l{background:var(--link)} .layer.x{background:var(--muted)}
+.group-h{display:flex;align-items:baseline;gap:.5rem;margin-top:.6rem}
+.group-h small{color:var(--muted);font-family:var(--f-mono);font-size:.75rem}
+
+/* Etiquetas de prioridad */
+.tag{font-family:var(--f-mono);font-size:.66rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:.15rem .4rem;border-radius:4px;white-space:nowrap;flex:0 0 auto}
+.tag.p{background:var(--accent);color:var(--accent-ink)}
+.tag.u{background:var(--sunk);color:var(--fg);border:1px solid var(--line)}
+.tag.f{background:transparent;color:var(--muted);border:1px dashed var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:.5rem 1rem;font-size:.85rem;color:var(--muted);align-items:center}
+.legend span{display:inline-flex;gap:.35rem;align-items:center}
+
+/* Tablas */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--sunk);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.mono,th.mono{font-family:var(--f-mono);font-size:.8rem;white-space:nowrap}
+
+.note{border-left:3px solid var(--accent);background:var(--accent-soft);padding:.6rem .8rem;border-radius:0 8px 8px 0;font-size:.92rem}
+.trap{border-left:3px solid var(--warn);background:var(--net-soft);padding:.6rem .8rem;border-radius:0 8px 8px 0;font-size:.92rem}
+.trap b{color:var(--warn)}
+
+/* Preguntas para la consulta */
+.qtools{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}
+.progress{font-family:var(--f-mono);font-size:.82rem;color:var(--muted)}
+.btn{font:500 .85rem var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:.45rem .75rem;border-radius:8px;cursor:pointer}
+.btn:hover{background:var(--sunk)}
+.qlist{display:grid;gap:.55rem}
+.q{display:grid;grid-template-columns:auto 1fr;gap:.65rem;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.75rem .85rem;align-items:start}
+.q input{width:1.15rem;height:1.15rem;margin-top:.2rem;accent-color:var(--accent)}
+.q .qt{display:grid;gap:.3rem;min-width:0}
+.q .qt p:first-child{font-weight:500}
+.q .why{font-size:.86rem;color:var(--muted)}
+.q .meta{display:flex;gap:.4rem;flex-wrap:wrap}
+.q.done{opacity:.55}
+.q.done .qt p:first-child{text-decoration:line-through}
+
+/* Correcciones */
+.fix{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.8rem .9rem;display:grid;gap:.45rem}
+.fix .file{font-family:var(--f-mono);font-size:.76rem;color:var(--muted);overflow-wrap:anywhere}
+.fix .was{color:var(--bad);font-size:.92rem}
+.fix .was::before{content:"Dice: ";font-weight:600}
+.fix .is{font-size:.92rem}
+.fix .is::before{content:"Es: ";font-weight:600;color:var(--ok)}
+
+/* Autoevaluación */
+.quiz{display:grid;gap:.55rem}
+details.card{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+details.card>summary{cursor:pointer;padding:.75rem .9rem;list-style:none;display:grid;gap:.3rem}
+details.card>summary::-webkit-details-marker{display:none}
+details.card .src{font-family:var(--f-mono);font-size:.72rem;color:var(--muted)}
+details.card .reveal{font-size:.8rem;color:var(--accent);font-weight:500}
+details.card[open] .reveal{display:none}
+details.card .ans{padding:0 .9rem .85rem;display:grid;gap:.45rem;font-size:.94rem;border-top:1px dashed var(--line);padding-top:.7rem}
+.verdict{font-family:var(--f-mono);font-weight:600}
+.verdict.v{color:var(--ok)} .verdict.f{color:var(--bad)} .verdict.m{color:var(--warn)}
+
+/* Machete */
+.grid2{display:grid;gap:1rem}
+@media (min-width:720px){.grid2{grid-template-columns:1fr 1fr}}
+.grid2>*{min-width:0}
+.cheat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.85rem;display:grid;gap:.6rem;min-width:0}
+
+.plan{display:grid;gap:.5rem;counter-reset:s}
+.plan li{list-style:none}
+footer{color:var(--muted);font-size:.82rem;padding-block:2rem}
+@media (prefers-reduced-motion:no-preference){details.topic[open] .body,details.card[open] .ans{animation:fade .18s ease-out}}
+@keyframes fade{from{opacity:.4;transform:translateY(-2px)}to{opacity:1;transform:none}}
+</style>
+
+<header class="wrap top">
+  <div class="eyebrow">Redes y Comunicaciones · UNLP · Parcial miércoles 2/12</div>
+  <h1>Repaso para el parcial</h1>
+  <p class="lede">Resumen de toda la materia, preguntas para la consulta del martes 8:30, errores que encontré en tus apuntes y ejercicios de parciales viejos con respuesta. Armado con tu repo y la carpeta de Drive (teorías 2026, prácticas 1 a 10 y parciales 2019, 2023 y 2024).</p>
+  <div>
+    <div class="frame" aria-hidden="true"><span class="l">Eth 14B</span><span class="n">IP 20B</span><span class="t">TCP 20B</span><span class="a">HTTP / DNS / SMTP…</span><span class="l">FCS 4B</span></div>
+    <p class="frame-cap">Cada capa tiene su color en toda la página: <b style="color:var(--app)">aplicación</b>, <b style="color:var(--tr)">transporte</b>, <b style="color:var(--net)">red</b>, <b style="color:var(--link)">enlace</b>.</p>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Secciones">
+  <div class="wrap" role="tablist">
+    <button class="tab" role="tab" data-view="consulta" id="t-consulta">Para la consulta</button>
+    <button class="tab" role="tab" data-view="resumen" id="t-resumen">Resumen</button>
+    <button class="tab" role="tab" data-view="practica" id="t-practica">Autoevaluación</button>
+    <button class="tab" role="tab" data-view="correcciones" id="t-correcciones">Errores en apuntes</button>
+    <button class="tab" role="tab" data-view="machete" id="t-machete">Machete</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- ===================== CONSULTA ===================== -->
+<section class="view" id="consulta" role="tabpanel" aria-labelledby="t-consulta">
+  <h2>Preguntas para la consulta</h2>
+  <p class="intro">Ordenadas por tema. Las marcadas <span class="tag p">Prioridad</span> son las que más pueden cambiar cómo resolvés un ejercicio; si hay poco tiempo, arrancá por esas. Tildá las que ya preguntaste: queda guardado en este navegador.</p>
+  <div class="qtools"><span class="progress" id="qprog">0 de 0 preguntadas</span><button class="btn" id="qreset" type="button">Destildar todas</button></div>
+
+  <div class="group-h"><span class="layer x" style="height:1rem"></span><h3>Formato del parcial</h3></div>
+  <div class="qlist">
+    <label class="q"><input type="checkbox" id="q1"><div class="qt"><p>¿Qué temas entran exactamente? ¿Entran capa de enlace (ARP, switches, tabla CAM), IPv6 (EUI-64, ND), fragmentación, DHCP y NAT?</p><p class="why">Los parciales 2023 y 2019 tienen ARP y CAM; el 2024 no. Las prácticas llegan hasta la 10 (IPv6).</p><div class="meta"><span class="tag p">Prioridad</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q2"><div class="qt"><p>En las tablas de ruteo, ¿qué columnas esperan (red destino, máscara, next-hop, interfaz)? ¿Hay que poner las redes directamente conectadas? ¿El next-hop de una conectada va como "–" o como 0.0.0.0?</p><p class="why">La explicación de la práctica 9 usa "–" y pone las conectadas. Conviene confirmar que es lo que corrigen.</p><div class="meta"><span class="tag p">Prioridad</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q3"><div class="qt"><p>Cuando dicen "sumarizar si es posible", ¿vale reemplazar varias rutas por la default, o quieren ver la sumarización explícita (ej. dos /27 → un /26)?</p><p class="why">En la explicación de ruteo hacen las dos cosas en routers distintos.</p><div class="meta"><span class="tag p">Prioridad</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q4"><div class="qt"><p>En VLSM, ¿siempre se asigna de la red más grande a la más chica tomando la primera dirección libre? ¿Los enlaces entre routers van siempre /30, o aceptan /31?</p><p class="why">Tu apunte de VLSM toma la "última división" para la red A; las prácticas piden la primera posible.</p><div class="meta"><span class="tag p">Prioridad</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q5"><div class="qt"><p>¿Se puede usar calculadora? ¿Cuánto detalle alcanza para "justificar" un V/F o un cálculo de subred?</p><p class="why">El enunciado dice que sin justificación se considera incorrecta.</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q6"><div class="qt"><p>En el paquete ARP request, ¿la MAC destino (target) se escribe 00:00:00:00:00:00 o "?"? Y en la trama Ethernet, FF:FF:FF:FF:FF:FF, ¿correcto?</p><p class="why">La explicación de la práctica 9 acepta las dos formas, pero aclara que nunca FF:FF… dentro del ARP.</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+  </div>
+
+  <div class="group-h"><span class="layer a" style="height:1rem"></span><h3>Aplicación</h3></div>
+  <div class="qlist">
+    <label class="q"><input type="checkbox" id="q7"><div class="qt"><p>Parcial 2024, 1b: la respuesta del DNS local al cliente, ¿es no autoritativa y recursiva? ¿Cómo lo justifico con los flags de dig (<code>aa</code>, <code>rd</code>, <code>ra</code>)?</p><p class="why">Mi respuesta en Autoevaluación: no autoritativa (viene del resolver, sin <code>aa</code>) y recursiva (cliente pide <code>rd</code>, resolver contesta con <code>ra</code>). Conviene validarla.</p><div class="meta"><span class="tag p">Prioridad</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q8"><div class="qt"><p>¿Cómo deduzco la versión de HTTP a partir de una respuesta? Si la URL es https, ¿por qué sería 1.1 y no 2? ¿Alcanza con decir que <code>Connection: keep-alive</code> no existe en HTTP/2?</p><p class="why">Parcial 2024, 1c. En HTTP/2 los headers de conexión están prohibidos y el formato es binario con pseudo-headers.</p><div class="meta"><span class="tag p">Prioridad</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q9"><div class="qt"><p>En el ejercicio "armá los registros DNS de redes.unlp.edu.ar", ¿qué registros son obligatorios? ¿SOA, NS, glue A para delegar el subdominio, MX + A del servidor de mail? ¿Piden PTR o TTL?</p><p class="why">Parcial 2024, ej. 2 y práctica 4, ej. 10. Ver el ejemplo de zona en el Resumen &gt; DNS.</p><div class="meta"><span class="tag p">Prioridad</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q10"><div class="qt"><p>¿El dominio del remitente necesita MX para poder enviar correo? ¿SPF y DKIM entran en el parcial?</p><p class="why">MX sirve para recibir. Pero los receptores pueden rechazar si no hay SPF o PTR; quiero saber qué esperan como respuesta.</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q11"><div class="qt"><p>Parcial 2023, ej. 3 ("servidor de mail con bajo presupuesto"): ¿la respuesta esperada es SMTP + POP3 porque POP no guarda estado en el servidor? ¿Qué puertos y registros DNS hay que mencionar?</p><p class="why">Desventaja de POP: los mails quedan en un solo dispositivo y no hay carpetas en el servidor.</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q12"><div class="qt"><p>FTP activo vs pasivo: en una captura, ¿lo distingo por el comando <code>PORT</code> vs <code>PASV</code> y por quién abre la conexión de datos? Con solo SEQ/ACK de la conexión de control, ¿se puede saber?</p><p class="why">Parcial 2023, 4B pregunta si "alcanza la información".</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q13"><div class="qt"><p>"Los headers en HTTP permiten optar la versión HTTP del requerimiento": ¿es falso porque la versión va en la línea de requerimiento? ¿Consideran el header <code>Upgrade</code> o ALPN?</p><p class="why">Parcial 2023, 8E. Hay un matiz real y quiero saber si lo aceptan.</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q14"><div class="qt"><p>¿LINK y UNLINK existen en HTTP/1.1 y HTTP/2? Mi tabla dice que sí.</p><p class="why">Aparecen en HTTP/1.0 (RFC 1945, apéndice) y se quitaron en 1.1. Ver Errores en apuntes.</p><div class="meta"><span class="tag f">Detalle</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q15"><div class="qt"><p>¿Se va a usar DoH de forma generalizada en los próximos años? (pregunta que tenías anotada en DNS.md)</p><p class="why">Pendiente de tu apunte. Interesante a futuro, poco probable en el parcial.</p><div class="meta"><span class="tag f">Futuro</span></div></div></label>
+  </div>
+
+  <div class="group-h"><span class="layer t" style="height:1rem"></span><h3>Transporte</h3></div>
+  <div class="qlist">
+    <label class="q"><input type="checkbox" id="q16"><div class="qt"><p>Confirmar la regla: ACK = SEQ recibido + LEN, y SYN y FIN consumen 1 número de secuencia aunque no lleven datos. Un ACK puro no consume.</p><p class="why">Es la base del ejercicio de completar SEQ/ACK, que aparece en los tres parciales. Tu apunte da un ejemplo de "SEQ 100 → ACK 101" que solo vale si el segmento lleva 1 byte.</p><div class="meta"><span class="tag p">Prioridad</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q17"><div class="qt"><p>Ventana anunciada: ¿WIN = buffer libre = tamaño del buffer − (bytes recibidos − bytes leídos por la app)? En el parcial 2023 ej. 4, ¿los números al costado son lo que consume cada proceso del buffer?</p><p class="why">En el 2024: 2000 − 1176 − 44 = 780. En el 2023 hay que sumar lo que la app consumió.</p><div class="meta"><span class="tag p">Prioridad</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q18"><div class="qt"><p>Si el receptor anuncia ventana 0, ¿qué hace el emisor? ¿Esperan que mencione el persist timer y los window probes de 1 byte?</p><p class="why">Parcial 2024, 3b-ii: "¿qué hubiese pasado?". La respuesta base: no envía datos, control de flujo.</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q19"><div class="qt"><p>Control de congestión: ¿toman Reno como referencia? Ante 3 ACKs duplicados, ¿ssthresh = cwnd/2 y cwnd = ssthresh (o + 3 MSS)? ¿Ante timeout cwnd = 1 MSS siempre?</p><p class="why">Tu apunte mezcla Tahoe y Reno (en Slow Start dice que con 3 dup ACK se vuelve a 1).</p><div class="meta"><span class="tag p">Prioridad</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q20"><div class="qt"><p>En Selective Repeat (práctica 6, ej. 4), ¿cada ACK lleva el número del paquete que llegó bien, aunque haya huecos? ¿Y la restricción es ventana ≤ mitad del espacio de números de secuencia?</p><p class="why">En GBN el ACK es acumulativo; en SR es individual. Fácil de confundir en el gráfico.</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q21"><div class="qt"><p>Puerto cerrado: TCP responde RST/ACK y UDP provoca ICMP port unreachable (tipo 3, código 3). Si no llega nada, ¿lo justifico con un firewall que descarta?</p><p class="why">Práctica 5 ej. 10/11 y práctica 6 ej. 13 (hping3).</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q22"><div class="qt"><p>En una salida de <code>ss</code>, ¿CLOSE-WAIT indica que cerró primero el remoto y TIME-WAIT que cerró primero el local? ¿SYN-SENT del cliente + SYN-RECV del servidor = se pierde el ACK final o el SYN-ACK?</p><p class="why">Práctica 5 ej. 13 y 14.</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+  </div>
+
+  <div class="group-h"><span class="layer n" style="height:1rem"></span><h3>Red</h3></div>
+  <div class="qlist">
+    <label class="q"><input type="checkbox" id="q23"><div class="qt"><p>Parcial 2024, 5c: si se cae una red intermedia y PC-A manda un SYN, ¿recibe ICMP Destination Unreachable o Time Exceeded? ¿Depende de si las rutas default forman un bucle? ¿Con UDP es igual?</p><p class="why">Pregunta de razonamiento que depende de las tablas. Conviene ver cómo la corrigen.</p><div class="meta"><span class="tag p">Prioridad</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q24"><div class="qt"><p>Parcial 2024, 5b: si Router B no tiene la red del enlace al ISP pero sí una default por Router A, ¿puede igual enviar y recibir de Internet?</p><p class="why">Creo que sí: la default cubre el destino y la vuelta depende de las tablas de los otros routers.</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q25"><div class="qt"><p>Sumarización: ¿alcanza con mismo next-hop + misma interfaz + bloque contiguo y alineado? ¿Se acepta sumarizar si el bloque resultante incluye direcciones que no existen o están en otro lado?</p><p class="why">Parcial 2023, ej. 1A pide elegir la red C para poder sumarizar A, B y C.</p><div class="meta"><span class="tag p">Prioridad</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q26"><div class="qt"><p>NAPT: el router conserva el puerto origen si está libre y lo cambia solo si choca, todo sobre una IP pública. ¿Es así? Mi apunte dice "mantener el puerto y cambiar la IP".</p><p class="why">Práctica 8, ej. 11 (completar tabla NAT).</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q27"><div class="qt"><p>Fragmentación: ¿el offset se escribe en unidades de 8 bytes o en bytes? ¿Entra Path MTU Discovery (DF=1 + ICMP "fragmentation needed")?</p><p class="why">Práctica 8, ej. 1. En la cabecera es en unidades de 8; Wireshark lo muestra en bytes.</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q28"><div class="qt"><p>IPv6 con EUI-64 (parcial 2023, ej. 5): ¿qué direcciones hay que listar? ¿Link-local + global por SLAAC alcanza, o también ::1, multicast all-nodes (ff02::1) y solicited-node?</p><p class="why">Ver el ejemplo resuelto con la MAC del parcial en Autoevaluación.</p><div class="meta"><span class="tag p">Prioridad</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q29"><div class="qt"><p>Clase A: ¿consideran el rango 0–127 con 126 redes útiles (sin la 0 y la 127)? En el parcial 2019 piden clasificar 127.69.69.0/24: ¿reservada (loopback) es la respuesta?</p><p class="why">Tu apunte dice 0–126 y 128 redes a la vez.</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q30"><div class="qt"><p>224.1.1.0/24 en la tabla del 2019: ¿se responde "clase D, multicast, no tiene red/host" y no se puede usar para asignar a hosts?</p><p class="why">Igual que 226.10.20.128/27 y 224.10.0.x en el ejercicio de repaso de la práctica 8: son trampas.</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+  </div>
+
+  <div class="group-h"><span class="layer l" style="height:1rem"></span><h3>Enlace</h3></div>
+  <div class="qlist">
+    <label class="q"><input type="checkbox" id="q31"><div class="qt"><p>Tabla CAM: ¿el switch aprende la MAC origen de cada trama (incluidos ARP request broadcast) y el orden de la tabla importa en la respuesta? ¿Cómo aparece la MAC del router?</p><p class="why">Parcial 2023 ej. 7 y 2019 ej. 4b piden el orden en que se llenan.</p><div class="meta"><span class="tag p">Prioridad</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q32"><div class="qt"><p>Dominios de colisión: con switches full-duplex, ¿igual cuentan un dominio por puerto? ¿Un hub suma todos sus puertos en un solo dominio?</p><p class="why">Práctica 9, ej. 8a.</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+    <label class="q"><input type="checkbox" id="q33"><div class="qt"><p>Parcial 2023 ej. 6: el ARP "al salir de R-A" ¿pregunta por la IP del siguiente router (next-hop) y no por la de PC-F? ¿IP origen es la interfaz de R-A en ese enlace?</p><p class="why">En cada salto cambian las MAC y se mantienen las IP; el ARP siempre es por el next-hop.</p><div class="meta"><span class="tag u">Útil</span></div></div></label>
+  </div>
+</section>
+
+<!-- ===================== RESUMEN ===================== -->
+<section class="view" id="resumen" role="tabpanel" aria-labelledby="t-resumen" hidden>
+  <h2>Resumen de la materia</h2>
+  <div class="legend"><span><span class="tag p">Parcial</span> se toma seguro</span><span><span class="tag u">Útil</span> sostiene los ejercicios</span><span><span class="tag f">Futuro</span> para el trabajo</span></div>
+
+  <details class="topic"><summary><span class="layer x"></span><h3>Conceptos base y modelo en capas</h3><span class="tag u">Útil</span></summary><div class="body">
+    <p><strong>Red</strong>: dispositivos interconectados para compartir recursos. <strong>Internet</strong>: red de redes, pública, descentralizada, de conmutación de paquetes, con forma de reloj de arena (IP en la cintura).</p>
+    <p><strong>Protocolo</strong>: define formato, orden de los mensajes y acciones ante el envío, la recepción u otros eventos.</p>
+    <div class="tbl"><table><tr><th>TCP/IP</th><th>OSI</th><th>PDU</th><th>Dirección</th><th>Dispositivo</th></tr>
+      <tr><td>Aplicación</td><td>7, 6, 5</td><td>Mensaje / datos</td><td>Nombre (DNS)</td><td>Host</td></tr>
+      <tr><td>Transporte</td><td>4</td><td>Segmento (TCP) · datagrama (UDP)</td><td>Puerto</td><td>Host</td></tr>
+      <tr><td>Red / Internet</td><td>3</td><td>Datagrama / paquete</td><td>IP</td><td>Router</td></tr>
+      <tr><td>Acceso a red</td><td>2, 1</td><td>Trama · bits</td><td>MAC</td><td>Switch · hub</td></tr></table></div>
+    <ul>
+      <li><strong>Encapsulación</strong>: cada capa agrega su cabecera; la misma capa del receptor la quita (comunicación par a par lógica).</li>
+      <li><strong>Circuitos vs paquetes</strong>: telefonía reserva un camino dedicado; Internet manda paquetes independientes, comparte enlaces y aprovecha mejor el ancho de banda, a cambio de demoras variables.</li>
+      <li><strong>Ventajas de capas</strong>: abstracción, interfaces entre capas, cambios aislados, interoperabilidad.</li>
+      <li><strong>RFC</strong>: documentos del IETF. Proposed Standard → Internet Standard (STD); también BCP, Informational, Experimental, Historic. No se evalúan los números de RFC.</li>
+      <li><strong>Modelos de aplicación</strong>: cliente/servidor (servidor siempre encendido, IP conocida) y P2P (cada par es cliente y servidor).</li>
+    </ul>
+  </div></details>
+
+  <div class="group-h"><span class="layer a" style="height:1rem"></span><h3>Aplicación</h3><small>prácticas 2 a 4</small></div>
+
+  <details class="topic"><summary><span class="layer a"></span><h3>HTTP 1.0, 1.1, 2 y 3</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <p>Protocolo de texto (hasta 1.1), sin estado, cliente/servidor sobre TCP 80 (HTTPS 443). Las cookies (<code>Set-Cookie</code> / <code>Cookie</code>) agregan estado encima.</p>
+<pre>GET /contacto.html HTTP/1.1        ← línea de requerimiento: método, recurso, versión
+Host: www.redes.unlp.edu.ar        ← obligatorio en 1.1 (virtual hosts)
+User-Agent: curl/7.74.0
+                                   ← línea vacía separa headers del cuerpo
+HTTP/1.1 200 OK                    ← línea de estado: versión, código, frase
+Content-Type: text/html
+Content-Length: 139                ← así sabe el cliente dónde termina (1.1)</pre>
+    <h4>Versiones</h4>
+    <div class="tbl"><table><tr><th>Versión</th><th>Clave</th></tr>
+      <tr><td>0.9</td><td>Solo GET, sin headers ni versión.</td></tr>
+      <tr><td>1.0</td><td>Headers, códigos, GET/HEAD/POST. Una conexión TCP por objeto (no persistente); el fin del objeto lo marca el cierre de la conexión.</td></tr>
+      <tr><td>1.1</td><td>Conexiones persistentes por defecto, <code>Host</code> obligatorio, pipelining (poco usado), PUT, DELETE, OPTIONS, TRACE, CONNECT, <code>Content-Length</code> o chunked para delimitar.</td></tr>
+      <tr><td>2</td><td>Binario, frames y streams multiplexados sobre una sola conexión TCP, HPACK comprime headers, pseudo-headers <code>:method :scheme :path :authority</code> (reemplaza a Host), server push (hoy deshabilitado). En la práctica siempre sobre TLS.</td></tr>
+      <tr><td>3</td><td>Sobre QUIC (UDP). Evita el bloqueo de cabeza de línea de TCP: una pérdida frena solo su stream. TLS 1.3 integrado.</td></tr></table></div>
+    <h4>Códigos de estado</h4>
+    <div class="tbl"><table><tr><th>Código</th><th>Significado</th></tr>
+      <tr><td class="mono">1xx</td><td>Informativos</td></tr>
+      <tr><td class="mono">200 OK</td><td>Éxito</td></tr>
+      <tr><td class="mono">301 / 302</td><td>Movido permanente / temporal: el cliente pide la URL de <code>Location</code></td></tr>
+      <tr><td class="mono">304 Not Modified</td><td>Respuesta a un GET condicional (<code>If-Modified-Since</code>): usá tu caché</td></tr>
+      <tr><td class="mono">400 · 401 · 403 · 404 · 405</td><td>Mal formado · requiere autenticación · prohibido · no existe · método no permitido</td></tr>
+      <tr><td class="mono">500 · 501 · 503</td><td>Error interno · método no implementado · servicio no disponible</td></tr></table></div>
+    <ul>
+      <li><strong>GET vs POST</strong>: GET manda parámetros en la URL (quedan en historial, cacheable); POST los manda en el cuerpo. Ninguno cifra: para eso HTTPS.</li>
+      <li><strong>HEAD</strong>: igual que GET sin cuerpo. Útil para ver <code>Last-Modified</code>.</li>
+      <li>Una página con 2 CSS, 2 JS y 3 imágenes = 1 + 7 = <strong>8 requerimientos</strong>. curl hace uno solo; el navegador sigue los <code>href</code>/<code>src</code>.</li>
+      <li><strong>Proxy</strong>: intermediario con caché; <strong>proxy inverso</strong> delante de servidores (balanceo, caché, TLS). Delatores: headers <code>Via</code>, <code>X-Forwarded-For</code>. <strong>CDN</strong>: red de cachés distribuidas cerca del usuario.</li>
+    </ul>
+  </div></details>
+
+  <details class="topic"><summary><span class="layer a"></span><h3>HTTPS y TLS</h3><span class="tag u">Útil</span></summary><div class="body">
+    <p>TLS va entre TCP y la aplicación. Da confidencialidad, integridad y autenticación del servidor (certificado firmado por una CA). Puerto 443.</p>
+    <ol>
+      <li>Handshake TCP (3 vías).</li>
+      <li><code>ClientHello</code>: versiones, cifrados soportados, número aleatorio, SNI (nombre del sitio).</li>
+      <li><code>ServerHello</code> + certificado + aleatorio.</li>
+      <li>Intercambio de clave: en TLS 1.2 con RSA el cliente cifra un pre-master con la clave pública; hoy se usa (EC)DHE. TLS 1.3 lo resuelve en 1 RTT.</li>
+      <li>Ambos derivan la clave de sesión simétrica y cifran los datos.</li>
+    </ol>
+    <p class="note">Con HTTPS, un tercero ve IPs, puertos y el nombre del sitio (SNI, y la consulta DNS si no hay DoH/DoT), pero no la URL completa ni los headers.</p>
+  </div></details>
+
+  <details class="topic" open><summary><span class="layer a"></span><h3>DNS</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <p>Base de datos distribuida y jerárquica que traduce nombres a IPs (y más). UDP 53 para consultas; TCP 53 para transferencias de zona y respuestas grandes (flag TC).</p>
+    <h4>Jerarquía y actores</h4>
+    <ul>
+      <li><strong>Raíz</strong> (13 nombres a.root-servers.net a m., cientos de instancias anycast) → <strong>TLD</strong> (.com, .ar, gTLD y ccTLD) → <strong>autoritativos</strong> de cada zona.</li>
+      <li><strong>Resolver / recursivo</strong> (DNS local, 8.8.8.8): recibe la consulta del cliente, resuelve por él y cachea según TTL.</li>
+      <li><strong>Autoritativo</strong>: tiene la zona. Primario (copia maestra, se edita ahí) y secundarios (copian por transferencia de zona, AXFR/IXFR sobre TCP, cuando sube el serial del SOA). Varios servidores = redundancia y repartir carga.</li>
+    </ul>
+    <h4>Recursiva vs iterativa</h4>
+    <ul>
+      <li>Cliente → resolver: <strong>recursiva</strong> (flag <code>rd</code>; el resolver contesta con <code>ra</code> si la ofrece).</li>
+      <li>Resolver → raíz → TLD → autoritativo: <strong>iterativas</strong>; cada uno devuelve una referencia (NS + glue) al siguiente.</li>
+      <li><strong>Autoritativa</strong> (flag <code>aa</code>): la respuesta la da un servidor de la zona. Si sale de la caché del resolver, no es autoritativa y el TTL va bajando entre consultas.</li>
+    </ul>
+    <h4>Registros</h4>
+    <div class="tbl"><table><tr><th>Tipo</th><th>Para qué</th></tr>
+      <tr><td class="mono">A / AAAA</td><td>Nombre → IPv4 / IPv6</td></tr>
+      <tr><td class="mono">NS</td><td>Servidores autoritativos de la zona; también delegan subdominios</td></tr>
+      <tr><td class="mono">MX</td><td>Servidor de correo del dominio, con preferencia: <strong>menor número = se usa primero</strong>; el resto es respaldo. Igual número = reparto de carga</td></tr>
+      <tr><td class="mono">CNAME</td><td>Alias hacia el nombre canónico (no puede convivir con otros registros del mismo nombre)</td></tr>
+      <tr><td class="mono">PTR</td><td>IP → nombre (zona in-addr.arpa / ip6.arpa)</td></tr>
+      <tr><td class="mono">SOA</td><td>Primario (MNAME), mail del admin, <strong>serial</strong> (convención AAAAMMDDnn), refresh, retry, expire, TTL de caché negativa</td></tr>
+      <tr><td class="mono">TXT</td><td>Texto libre: SPF, verificación de dominio, DKIM</td></tr>
+      <tr><td class="mono">SRV</td><td>Servicio → host y puerto (con prioridad y peso)</td></tr></table></div>
+    <h4>Ejemplo de zona (tipo parcial 2024, ej. 2)</h4>
+<pre>redes.unlp.edu.ar.          IN SOA  ns1.redes.unlp.edu.ar. admin.redes.unlp.edu.ar. (
+                                    2024061901 3600 600 604800 300 )
+redes.unlp.edu.ar.          IN NS   ns1.redes.unlp.edu.ar.
+redes.unlp.edu.ar.          IN NS   ns2.redes.unlp.edu.ar.
+ns1                         IN A    163.10.5.1
+ns2                         IN A    163.10.5.2
+www                         IN A    163.10.5.10
+redes.unlp.edu.ar.          IN MX 5 mail.redes.unlp.edu.ar.
+mail                        IN A    163.10.5.20
+; delegación del subdominio a su propio administrador
+primerafecha                IN NS   ns.primerafecha.redes.unlp.edu.ar.
+ns.primerafecha             IN A    163.10.6.1      ; glue: sin esto no se llega al NS</pre>
+    <p>Para que la Facultad de Redes administre <code>redes.unlp.edu.ar</code>, el admin de <code>unlp.edu.ar</code> agrega en su zona los <strong>NS</strong> del subdominio y sus <strong>A de glue</strong>. Al registrar un dominio se informan sus NS (y sus IPs) al registro del TLD.</p>
+    <ul>
+      <li>Respuestas: <code>NOERROR</code> (existe), <code>NXDOMAIN</code> (el nombre no existe), <code>SERVFAIL</code>, <code>REFUSED</code>.</li>
+      <li><code>/etc/hosts</code> resuelve local antes que DNS.</li>
+      <li>Sin DNS se puede navegar por IP, salvo que el servidor dependa del header <code>Host</code> (virtual hosts) o de TLS/SNI.</li>
+      <li>Seguridad: envenenamiento de caché; DNSSEC firma (integridad); DoT (853) y DoH (443) cifran (privacidad).</li>
+      <li>Comandos: <code>dig www.x.com A</code>, <code>dig x.com MX</code>, <code>dig @ns1 x.com AXFR</code>, <code>dig +norecurse</code>, <code>dig -x IP</code>, <code>nslookup</code>, <code>host</code>.</li>
+    </ul>
+  </div></details>
+
+  <details class="topic"><summary><span class="layer a"></span><h3>Correo electrónico</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <p>MUA (cliente) → <strong>SMTP</strong> → MSA/MTA del remitente → <strong>SMTP</strong> → MTA del destino (lo busca por <strong>MX</strong>) → buzón → MUA del destinatario con <strong>POP3/IMAP</strong> (o webmail por HTTP).</p>
+    <div class="tbl"><table><tr><th>Protocolo</th><th>Rol</th><th>Puertos (TCP)</th></tr>
+      <tr><td>SMTP</td><td>Envío, <strong>push</strong>. Entre servidores siempre en 25</td><td class="mono">25 · 587 submission · 465 TLS</td></tr>
+      <tr><td>POP3</td><td>Recepción, <strong>pull</strong>. Descarga y por lo general borra; sin carpetas en servidor; poco estado</td><td class="mono">110 · 995 TLS</td></tr>
+      <tr><td>IMAP</td><td>Recepción, <strong>pull</strong>. Todo queda en el servidor: carpetas, leídos, varios dispositivos. Más recursos del servidor</td><td class="mono">143 · 993 TLS</td></tr></table></div>
+    <ul>
+      <li>Diálogo SMTP: <code>HELO/EHLO</code>, <code>MAIL FROM</code>, <code>RCPT TO</code> (varios), <code>DATA</code> … <code>.</code>, <code>QUIT</code>. Respuestas con códigos (220, 250, 354, 221, 5xx).</li>
+      <li>En una misma conexión TCP se pueden mandar varios mails o varios <code>RCPT TO</code>; entre MTAs solo para destinatarios del mismo dominio destino.</li>
+      <li>SMTP es ASCII de 7 bits: adjuntos binarios van con <strong>MIME</strong> (<code>multipart/mixed</code>) y codificación base64.</li>
+      <li>El "From:" del cuerpo es independiente del <code>MAIL FROM</code> del sobre: por eso existe el spoofing. Defensas: <strong>SPF</strong> (TXT con IPs autorizadas, <code>~all</code> = softfail), DKIM (firma), DMARC, PTR.</li>
+      <li>Si el MTA destino está caído, el emisor reintenta varios días (cola) o usa el MX de mayor número.</li>
+      <li>El dominio remitente no necesita MX para enviar; MX sirve para recibir.</li>
+    </ul>
+  </div></details>
+
+  <details class="topic"><summary><span class="layer a"></span><h3>FTP</h3><span class="tag u">Útil</span></summary><div class="body">
+    <ul>
+      <li>Dos conexiones TCP: <strong>control en 21</strong> (comandos, persistente, "fuera de banda") y <strong>datos</strong> (una por transferencia o listado).</li>
+      <li><strong>Activo</strong>: el cliente avisa su puerto con <code>PORT</code> y el <strong>servidor</strong> abre la conexión de datos desde su puerto 20. Problemas con NAT/firewall del cliente.</li>
+      <li><strong>Pasivo</strong>: el cliente manda <code>PASV</code>, el servidor responde IP:puerto alto y el <strong>cliente</strong> abre la conexión de datos.</li>
+      <li>Se diferencia de HTTP/SMTP porque el control va por una conexión aparte y el servidor guarda estado (directorio actual, usuario).</li>
+      <li>FTPS = FTP + TLS (990 implícito). SFTP = otro protocolo, sobre SSH (22).</li>
+    </ul>
+  </div></details>
+
+  <div class="group-h"><span class="layer t" style="height:1rem"></span><h3>Transporte</h3><small>prácticas 5 y 6</small></div>
+
+  <details class="topic"><summary><span class="layer t"></span><h3>Puertos, sockets y UDP</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <p>Transporte = comunicación proceso a proceso. Multiplexa varias aplicaciones sobre una IP usando puertos: bien conocidos 0–1023, registrados 1024–49151, dinámicos 49152–65535 (el cliente usa uno efímero).</p>
+    <ul>
+      <li>Una conexión TCP se identifica por la 4-tupla <strong>(IP orig, puerto orig, IP dest, puerto dest)</strong>: por eso un cliente puede abrir varias conexiones al mismo puerto del servidor sin mezclarse.</li>
+      <li>UDP: sin conexión, sin orden ni retransmisión, sin control de flujo ni de congestión. Cabecera de <strong>8 bytes</strong>: puerto orig, puerto dest, longitud, checksum (opcional en IPv4, obligatorio en IPv6).</li>
+      <li>Usos de UDP: DNS, DHCP, streaming, VoIP, juegos, QUIC; soporta broadcast y multicast (TCP no, porque es punto a punto).</li>
+      <li>UDP a puerto cerrado → <strong>ICMP port unreachable</strong> (el "protocolo auxiliar"). TCP a puerto cerrado → <strong>RST</strong>.</li>
+      <li>En UDP la "comunicación exitosa" se ve si hay datagramas en ambos sentidos; el éxito lo decide la aplicación.</li>
+      <li>Comandos: <code>ss -nat</code> / <code>ss -nau</code>, <code>-l</code> escuchando, <code>-p</code> proceso. <code>hping3 -S -p 22 IP</code> (SYN), <code>hping3 --udp -p 53 IP</code>.</li>
+    </ul>
+  </div></details>
+
+  <details class="topic" open><summary><span class="layer t"></span><h3>TCP: conexión, SEQ y ACK</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <p>Orientado a conexión, confiable, flujo de bytes, full-duplex, punto a punto. Cabecera mínima 20 bytes: puertos, SEQ (32 bits), ACK (32), longitud de cabecera, flags (SYN, ACK, FIN, RST, PSH, URG, ECE, CWR), ventana (16 bits), checksum, puntero urgente, opciones (MSS, SACK permitted, window scale, timestamps).</p>
+    <h4>Las tres reglas para completar capturas</h4>
+    <ol>
+      <li><strong>SEQ</strong> = número del primer byte de datos que lleva el segmento.</li>
+      <li><strong>ACK</strong> = próximo byte que espero = SEQ recibido + LEN.</li>
+      <li><strong>SYN y FIN consumen 1</strong> número de secuencia aunque LEN = 0. Un ACK puro no consume nada.</li>
+    </ol>
+<pre>Cliente ISN=0                    Servidor ISN=0   (Wireshark muestra relativos)
+SYN       Seq=0                  →
+          ←  SYN,ACK  Seq=0  Ack=1
+ACK       Seq=1  Ack=1           →
+ACK       Seq=1  Ack=1  Len=653  →
+          ←  ACK  Seq=1  Ack=654
+          ←  ACK  Seq=1  Ack=654  Len=1460
+          ←  ACK  Seq=1461  Ack=654  Len=1460</pre>
+    <ul>
+      <li><strong>ISN</strong>: número inicial aleatorio de cada lado, se intercambia en el 3-way handshake (evita confundir segmentos viejos y ataques de predicción).</li>
+      <li><strong>MSS</strong>: solo en los SYN; cada lado anuncia lo máximo que acepta. Ethernet: 1500 − 20 IP − 20 TCP = <strong>1460</strong>.</li>
+      <li><strong>Cierre</strong>: FIN → ACK → FIN → ACK (puede ir FIN+ACK juntos, quedan 3 segmentos). Cierre abrupto con RST. Half-close: un lado sigue mandando después de recibir FIN.</li>
+      <li><strong>Estados</strong>: quien cierra primero pasa por FIN_WAIT_1 → FIN_WAIT_2 → <strong>TIME_WAIT</strong> (espera 2·MSL); el otro por <strong>CLOSE_WAIT</strong> → LAST_ACK. SYN_SENT en el cliente y SYN_RECEIVED en el servidor durante el handshake.</li>
+      <li>Si el cliente queda en SYN-SENT y el servidor en SYN-RECV, el SYN llegó y se está perdiendo el <strong>SYN-ACK</strong> (por eso el cliente no avanza).</li>
+    </ul>
+  </div></details>
+
+  <details class="topic"><summary><span class="layer t"></span><h3>Confiabilidad: ARQ, RTT y RTO</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <ul>
+      <li><strong>Stop-and-wait</strong>: un paquete y espera su ACK. Simple, desperdicia el enlace cuando el RTT es grande. Utilización = (L/R) / (RTT + L/R).</li>
+      <li><strong>Pipelining</strong>: varios paquetes en vuelo. Ventana óptima ≈ ancho de banda × RTT.</li>
+      <li><strong>Go-Back-N</strong>: ACK acumulativo, un timer; ante pérdida reenvía ese y todos los siguientes. El receptor descarta lo que llega fuera de orden. Ventana ≤ 2<sup>k</sup> − 1.</li>
+      <li><strong>Selective Repeat</strong>: ACK individual por paquete, buffer en el receptor, reenvía solo lo perdido. Ventana ≤ 2<sup>k</sup> / 2 (si no, el receptor confunde paquetes nuevos con retransmisiones).</li>
+      <li><strong>TCP</strong> es híbrido: ACK acumulativo como GBN, pero guarda lo que llega fuera de orden y con la opción <strong>SACK</strong> (negociada en el SYN) informa bloques recibidos, como SR.</li>
+      <li>Segmento con checksum malo: se descarta en silencio (no hay NAK). Se recupera por <strong>timeout</strong> o antes por <strong>3 ACKs duplicados</strong> (fast retransmit).</li>
+    </ul>
+<pre>EstimatedRTT = (1 − α)·EstimatedRTT + α·SampleRTT          α = 1/8
+DevRTT       = (1 − β)·DevRTT + β·|SampleRTT − EstimatedRTT|   β = 1/4
+RTO          = EstimatedRTT + 4·DevRTT       (se duplica tras cada timeout)</pre>
+    <p>No se mide RTT de segmentos retransmitidos (algoritmo de Karn). La opción <strong>timestamp</strong> (TSval, TSecr) permite medirlo en cada ACK.</p>
+  </div></details>
+
+  <details class="topic"><summary><span class="layer t"></span><h3>Control de flujo</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <p>Lo activa el <strong>receptor</strong> para no desbordar su buffer de recepción. Anuncia en cada segmento la ventana <code>rwnd</code> = espacio libre.</p>
+<pre>rwnd = RcvBuffer − (LastByteRcvd − LastByteRead)
+Parcial 2024: anuncia 2000, llegan 1176 + 44 sin que la app lea → Win = 2000 − 1220 = 780</pre>
+    <ul>
+      <li>Con <code>rwnd = 0</code> el emisor deja de mandar datos y activa el <strong>persist timer</strong>: envía sondas de 1 byte hasta que el receptor anuncie ventana &gt; 0 (lo desactiva que la app lea del buffer).</li>
+      <li>Es un problema extremo a extremo; no tiene que ver con la red.</li>
+      <li>La ventana de 16 bits limita a 65535 bytes; la opción <strong>window scale</strong> la multiplica por 2<sup>n</sup>.</li>
+    </ul>
+  </div></details>
+
+  <details class="topic"><summary><span class="layer t"></span><h3>Control de congestión</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <p>Lo activa el <strong>emisor</strong> al inferir congestión en la red (routers con buffers llenos que descartan). Disparadores: <strong>timeout</strong> y <strong>3 ACKs duplicados</strong> (y ECN si está habilitado). UDP no tiene.</p>
+<pre>Ventana efectiva   W = min(rwnd, cwnd)        Throughput ≈ W / RTT</pre>
+    <div class="tbl"><table><tr><th>Fase / evento</th><th>Qué hace cwnd</th></tr>
+      <tr><td>Slow Start (cwnd &lt; ssthresh)</td><td>+1 MSS por cada ACK ⇒ <strong>se duplica por RTT</strong> (exponencial)</td></tr>
+      <tr><td>Congestion Avoidance (cwnd ≥ ssthresh)</td><td>+1 MSS por RTT (lineal, aditivo)</td></tr>
+      <tr><td>Timeout (Tahoe y Reno)</td><td>ssthresh = cwnd/2; <strong>cwnd = 1 MSS</strong>; vuelve a Slow Start</td></tr>
+      <tr><td>3 dup ACK en Tahoe</td><td>Fast retransmit; ssthresh = cwnd/2; cwnd = 1 MSS</td></tr>
+      <tr><td>3 dup ACK en Reno</td><td>Fast retransmit + fast recovery: ssthresh = cwnd/2; cwnd = ssthresh (+3 MSS en algunos textos); sigue en CA</td></tr></table></div>
+    <ul>
+      <li><strong>AIMD</strong>: suma lineal, recorte multiplicativo ⇒ diente de sierra y reparto justo entre flujos.</li>
+      <li>3 dup ACK es menos grave que un timeout: indica que siguen llegando segmentos.</li>
+      <li>Variantes actuales: <strong>CUBIC</strong> (Linux por defecto), <strong>BBR</strong> (Google, mide ancho de banda y RTT), Vegas (basado en RTT), Compound (Windows).</li>
+      <li>Flujo vs congestión: flujo protege al <em>receptor</em> (rwnd, la pone el receptor); congestión protege a la <em>red</em> (cwnd, la calcula el emisor).</li>
+    </ul>
+  </div></details>
+
+  <div class="group-h"><span class="layer n" style="height:1rem"></span><h3>Red</h3><small>prácticas 7, 8 y 10</small></div>
+
+  <details class="topic"><summary><span class="layer n"></span><h3>IPv4: cabecera y direcciones especiales</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <p>IP es sin conexión y <strong>best effort</strong>: no garantiza entrega, orden ni duplicados; eso queda para TCP. Cabecera 20 bytes (hasta 60 con opciones).</p>
+    <div class="tbl"><table><tr><th>Campo</th><th>Para qué</th></tr>
+      <tr><td>Versión · IHL</td><td>4 · largo de cabecera en palabras de 32 bits (5 = 20 B)</td></tr>
+      <tr><td>DSCP · ECN</td><td>Prioridad (QoS) · notificación explícita de congestión</td></tr>
+      <tr><td>Total length</td><td>Cabecera + datos, máx. 65535</td></tr>
+      <tr><td>Identification · flags (DF, MF) · offset</td><td>Fragmentación</td></tr>
+      <tr><td>TTL</td><td>Cada router resta 1; en 0 descarta y manda ICMP Time Exceeded</td></tr>
+      <tr><td>Protocol</td><td>Qué lleva adentro: 1 ICMP, 6 TCP, 17 UDP (como el puerto, pero entre capa 3 y 4)</td></tr>
+      <tr><td>Header checksum</td><td>Solo de la cabecera; se recalcula en cada salto porque cambia el TTL</td></tr>
+      <tr><td>IP origen · destino</td><td>32 bits cada una; no cambian en el camino (salvo NAT)</td></tr></table></div>
+    <div class="tbl"><table><tr><th>Bloque</th><th>Uso</th></tr>
+      <tr><td class="mono">10.0.0.0/8 · 172.16.0.0/12 · 192.168.0.0/16</td><td>Privadas, RFC 1918, no se rutean en Internet (requieren NAT)</td></tr>
+      <tr><td class="mono">127.0.0.0/8</td><td>Loopback: responde la propia máquina (también 127.0.54.43)</td></tr>
+      <tr><td class="mono">0.0.0.0</td><td>"Esta máquina / sin dirección" (origen en DHCPDISCOVER); 0.0.0.0/0 = ruta default</td></tr>
+      <tr><td class="mono">255.255.255.255</td><td>Broadcast limitado (no lo pasa ningún router)</td></tr>
+      <tr><td class="mono">169.254.0.0/16</td><td>Link-local (APIPA, cuando falla DHCP)</td></tr>
+      <tr><td class="mono">224.0.0.0/4</td><td>Clase D, multicast: no se asigna a hosts ni se subnetea</td></tr>
+      <tr><td class="mono">240.0.0.0/4</td><td>Clase E, reservada</td></tr>
+      <tr><td class="mono">100.64.0.0/10</td><td>CGNAT de los ISP</td></tr></table></div>
+    <h4>Clases (históricas, pero se preguntan)</h4>
+    <div class="tbl"><table><tr><th>Clase</th><th>1er octeto</th><th>Bits</th><th>Máscara</th><th>Redes</th><th>Hosts/red</th></tr>
+      <tr><td>A</td><td class="mono">0–127</td><td class="mono">0…</td><td class="mono">/8</td><td>2<sup>7</sup> = 128 (126 útiles)</td><td>2<sup>24</sup> − 2</td></tr>
+      <tr><td>B</td><td class="mono">128–191</td><td class="mono">10…</td><td class="mono">/16</td><td>2<sup>14</sup> = 16384</td><td>65534</td></tr>
+      <tr><td>C</td><td class="mono">192–223</td><td class="mono">110…</td><td class="mono">/24</td><td>2<sup>21</sup></td><td>254</td></tr>
+      <tr><td>D</td><td class="mono">224–239</td><td class="mono">1110</td><td colspan="3">Multicast</td></tr>
+      <tr><td>E</td><td class="mono">240–255</td><td class="mono">1111</td><td colspan="3">Reservada</td></tr></table></div>
+  </div></details>
+
+  <details class="topic" open><summary><span class="layer n"></span><h3>Subnetting, VLSM y CIDR</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <ul>
+      <li><strong>Hosts por subred</strong> = 2<sup>h</sup> − 2 (red y broadcast). <strong>Subredes</strong> con n bits prestados = 2<sup>n</sup>.</li>
+      <li><strong>Salto de bloque</strong> = 256 − valor del octeto de la máscara (ej. /27 → 255.255.255.224 → bloques de 32).</li>
+      <li>Red = IP AND máscara. Broadcast = red con todos los bits de host en 1. Rango útil = red+1 … broadcast−1.</li>
+    </ul>
+<pre>172.16.58.223/26  → bloque 64 en el 4º octeto → 192 ≤ 223 &lt; 256
+red 172.16.58.192   broadcast 172.16.58.255   útiles .193 – .254   62 hosts</pre>
+    <h4>Método VLSM</h4>
+    <ol>
+      <li>Ordenar las redes de mayor a menor cantidad de hosts (sumar crecimiento previsto y la IP del router).</li>
+      <li>Para cada una, el menor h con 2<sup>h</sup> − 2 ≥ hosts. Prefijo = 32 − h.</li>
+      <li>Asignar en orden desde la primera dirección libre del bloque, siempre alineado a su tamaño.</li>
+      <li>Enlaces punto a punto entre routers: /30 (2 útiles).</li>
+      <li>Listar lo que sobra agrupado en CIDR.</li>
+    </ol>
+<pre>192.168.10.0/24 · A=100 hosts, C y D hasta 30, B hasta 14, 2 enlaces   (explicación práctica 9)
+A  /25  192.168.10.0      .1–.126
+C  /27  192.168.10.128    .129–.158
+D  /27  192.168.10.160    .161–.190
+B  /28  192.168.10.192    .193–.206
+E1 /30  192.168.10.208    .209–.210
+E2 /30  192.168.10.212    .213–.214
+Libres: 192.168.10.216/29, 192.168.10.224/27</pre>
+    <h4>CIDR y sumarización</h4>
+    <ul>
+      <li>Se agrupan redes contiguas cuyo bloque esté alineado: se toman los bits en común.</li>
+      <li>198.10.0.0/24 + .1 + .2 + .3 → <strong>198.10.0.0/22</strong>.</li>
+      <li>200.56.168.0/21 = 8 redes /24: 200.56.168.0 a 200.56.175.0. 195.24.0.0/13 = 195.24.0.0 a 195.31.255.255.</li>
+      <li>128.0.0.0/2 = todas las clase B. Todas las clase A = 0.0.0.0/1.</li>
+      <li>En una tabla de ruteo solo se sumariza si las redes tienen <strong>mismo next-hop y misma interfaz</strong>. El router que las tiene directamente conectadas no puede sumarizarlas.</li>
+    </ul>
+  </div></details>
+
+  <details class="topic" open><summary><span class="layer n"></span><h3>Ruteo</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <p>Cada router decide el próximo salto mirando la IP destino contra su tabla, con <strong>coincidencia de prefijo más largo</strong>. Si nada coincide y no hay default, descarta y manda ICMP Destination Unreachable.</p>
+<pre>Rtr-B   Red destino      Máscara  Next-hop          Iface
+        192.168.10.208   /30      –                 eth0   ← conectada
+        192.168.10.212   /30      –                 eth2   ← conectada
+        200.5.113.184    /30      –                 eth1   ← conectada
+        192.168.10.0     /25      192.168.10.209    eth0
+        192.168.10.192   /28      192.168.10.209    eth0
+        192.168.10.128   /26      192.168.10.214    eth2   ← C y D sumarizadas
+        0.0.0.0          /0       200.5.113.186     eth1   ← default a Internet</pre>
+    <ul>
+      <li>El <strong>next-hop</strong> siempre es una IP de un vecino en una red directamente conectada.</li>
+      <li>Toda máquina con IP tiene tabla de ruteo (al menos la red conectada y loopback), aunque no tenga Internet.</li>
+      <li>Router = ≥ 2 interfaces y reenvío habilitado (<code>/proc/sys/net/ipv4/ip_forward = 1</code>). En hosts va en 0.</li>
+      <li><strong>Estático</strong>: simple, predecible, sin overhead; no se adapta a caídas y escala mal. <strong>Dinámico</strong> (RIP, OSPF, BGP): se adapta solo, consume CPU y ancho de banda, más complejo.</li>
+      <li>Si se cae un enlace, se arregla cambiando la default o agregando una ruta alternativa en el router afectado.</li>
+      <li>Default routes encadenadas en círculo (n1→n2→n3→n1) generan bucles: el paquete a un destino inexistente gira hasta TTL = 0 y vuelve <strong>Time Exceeded</strong>.</li>
+      <li>Para Internet hace falta que la ida y la <strong>vuelta</strong> tengan ruta (los routers de afuera necesitan saber volver; por eso NAT o redes públicas).</li>
+      <li>Comandos: <code>ip route</code>, <code>ip route add 10.0.0.0/24 via 10.0.1.1</code>, <code>ip route add default via …</code>, <code>netstat -nr</code>, <code>route -n</code>.</li>
+    </ul>
+  </div></details>
+
+  <details class="topic"><summary><span class="layer n"></span><h3>Fragmentación</h3><span class="tag u">Útil</span></summary><div class="body">
+    <p>Si el datagrama supera el MTU del enlace de salida, el router lo fragmenta (si DF = 0). Se reensambla <strong>solo en el destino</strong>; si falta un fragmento, se descarta todo el datagrama (TCP retransmite el segmento completo).</p>
+<pre>1500 B (20 cabecera + 1480 datos), ID=20543, pasa a enlace con MTU 576
+datos por fragmento = ⌊(576 − 20) / 8⌋ · 8 = 552
+frag 1: total 572  datos 552  offset 0    MF=1
+frag 2: total 572  datos 552  offset 69   MF=1    (552/8)
+frag 3: total 396  datos 376  offset 138  MF=0
+todos con ID=20543 · 552 + 552 + 376 = 1480 ✓</pre>
+    <ul>
+      <li>Los datos de cada fragmento (menos el último) son múltiplo de 8 porque el offset cuenta en unidades de 8 bytes.</li>
+      <li>Un fragmento puede volver a fragmentarse en otro enlace con MTU menor.</li>
+      <li>DF = 1 y no entra → descarta y manda ICMP tipo 3 código 4 "fragmentation needed" con el MTU: base de <strong>Path MTU Discovery</strong>.</li>
+      <li>IPv6: los routers nunca fragmentan; solo el origen, con cabecera de extensión.</li>
+    </ul>
+  </div></details>
+
+  <details class="topic"><summary><span class="layer n"></span><h3>ICMP, ping y traceroute</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <p>Mensajes de error y control de la capa de red, encapsulados directamente en IP (protocol = 1). <strong>No usa puertos ni TCP/UDP.</strong></p>
+    <div class="tbl"><table><tr><th>Tipo</th><th>Código</th><th>Mensaje</th></tr>
+      <tr><td class="mono">8 / 0</td><td class="mono">0</td><td>Echo request / echo reply (ping)</td></tr>
+      <tr><td class="mono">3</td><td class="mono">0 · 1 · 3 · 4</td><td>Destination unreachable: red · host · <strong>puerto</strong> · fragmentation needed</td></tr>
+      <tr><td class="mono">11</td><td class="mono">0</td><td>Time exceeded (TTL llegó a 0)</td></tr>
+      <tr><td class="mono">5</td><td class="mono">–</td><td>Redirect (hay un mejor gateway en tu red)</td></tr></table></div>
+    <ul>
+      <li><strong>traceroute</strong> manda paquetes con TTL 1, 2, 3…; cada router donde el TTL llega a 0 responde Time Exceeded y se revela. En Linux usa UDP a puertos altos (el destino responde port unreachable), <code>-I</code> ICMP, <code>-T</code> TCP, <code>-n</code> sin resolver nombres. Windows <code>tracert</code> usa ICMP.</li>
+      <li>Los <code>*</code> son saltos que no responden (filtran ICMP o limitan tasa).</li>
+      <li>Bloquear todo ICMP rompe diagnóstico y PMTUD.</li>
+    </ul>
+  </div></details>
+
+  <details class="topic"><summary><span class="layer n"></span><h3>DHCP</h3><span class="tag u">Útil</span></summary><div class="body">
+    <p>Protocolo de <strong>aplicación sobre UDP</strong> (servidor 67, cliente 68). Entrega IP, máscara, gateway, DNS y tiempo de lease.</p>
+    <ol>
+      <li><strong>Discover</strong>: 0.0.0.0 → 255.255.255.255 (broadcast).</li>
+      <li><strong>Offer</strong>: el servidor ofrece una IP.</li>
+      <li><strong>Request</strong>: en broadcast, para que los otros servidores sepan cuál se eligió.</li>
+      <li><strong>Ack</strong>: confirma (o <strong>NAK</strong> si la IP ya no vale).</li>
+    </ol>
+    <p>Renovación: Request/Ack unicast al 50% del lease. Si el cliente recuerda su lease anterior (<code>dhclient.leases</code>) arranca directo con Request. Los broadcast no pasan routers: hace falta un <strong>relay</strong> (ip helper) para servir otras redes.</p>
+  </div></details>
+
+  <details class="topic"><summary><span class="layer n"></span><h3>NAT y NAPT</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <ul>
+      <li><strong>NAT</strong> traduce IPs privadas a públicas en el router de borde. Estático 1:1 o con pool de IPs públicas.</li>
+      <li><strong>NAPT / masquerading</strong>: muchas privadas detrás de <strong>una sola IP pública</strong>, distinguidas por el <strong>puerto</strong>. El router intenta conservar el puerto origen y lo cambia si ya está en uso.</li>
+      <li>Tabla de connection tracking (<code>conntrack -L</code>): LAN IP:puerto ↔ WAN IP:puerto ↔ destino.</li>
+      <li>Desde afuera no se puede iniciar una conexión hacia adentro (no hay entrada en la tabla) salvo con <strong>port forwarding</strong> (regla fija: puerto público → IP:puerto privado).</li>
+      <li>El servidor de Internet ve la IP pública del router (por eso <em>cualesmiip</em> no muestra tu 192.168.x.x).</li>
+      <li>Rompe el principio extremo a extremo y complica P2P, FTP activo y VoIP. IPv6 lo vuelve innecesario.</li>
+    </ul>
+<pre>Práctica 8 ej. 11 · cómo leerla
+PC-A 192.168.1.2:49273  ⇄  RTR 205.20.0.29:25192  ⇄  SRV-A 190.50.10.63:80
+Cada fila de NAT es una conexión; SRV-A y SRV-B solo ven 205.20.0.29.</pre>
+  </div></details>
+
+  <details class="topic"><summary><span class="layer n"></span><h3>IPv6</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <p>128 bits, sin clases, sin broadcast (usa multicast), sin NAT obligatorio. Cabecera fija de <strong>40 bytes</strong>: versión, traffic class, flow label, payload length, next header, hop limit, origen, destino.</p>
+    <ul>
+      <li>Sin <strong>header length</strong> (es fija), sin <strong>checksum</strong> (lo hacen enlace y transporte; el checksum de UDP pasa a ser obligatorio), sin campos de fragmentación (solo fragmenta el origen).</li>
+      <li>Las opciones van en <strong>cabeceras de extensión</strong> encadenadas con Next Header: así se agregan funcionalidades nuevas.</li>
+      <li>ICMPv6 es obligatorio y además hace ND (reemplaza ARP) y MLD.</li>
+    </ul>
+    <h4>Notación</h4>
+    <ul>
+      <li>8 grupos de 16 bits en hexa. Se omiten ceros a la izquierda de cada grupo.</li>
+      <li><code>::</code> reemplaza grupos de ceros consecutivos <strong>una sola vez</strong>. <code>2001::1871::4</code> no es válida; <code>3ffg:…</code> tampoco (g no es hexa); 9 grupos tampoco.</li>
+      <li><code>3f80:0000:0000:0a00:0000:0000:0000:0845</code> → <code>3f80:0:0:a00::845</code>.</li>
+      <li>Con puerto: <code>[2001:db8::1]:80</code>.</li>
+    </ul>
+    <div class="tbl"><table><tr><th>Prefijo</th><th>Tipo</th></tr>
+      <tr><td class="mono">::/128 · ::1/128</td><td>No especificada · loopback</td></tr>
+      <tr><td class="mono">fe80::/10</td><td>Link-local (siempre presente, no se rutea)</td></tr>
+      <tr><td class="mono">fc00::/7</td><td>Unique local (como las privadas)</td></tr>
+      <tr><td class="mono">2000::/3</td><td>Global unicast (incluye 3ffe:… y 2818:…)</td></tr>
+      <tr><td class="mono">ff00::/8</td><td>Multicast: ff02::1 todos los nodos, ff02::2 todos los routers, ff02::9 routers RIP</td></tr>
+      <tr><td class="mono">::ffff:0:0/96</td><td>IPv4-mapped</td></tr></table></div>
+    <h4>EUI-64 y SLAAC</h4>
+    <ol>
+      <li>Partir la MAC en dos mitades e insertar <code>ff:fe</code> en el medio.</li>
+      <li>Invertir el 7º bit del primer byte (bit U/L).</li>
+      <li>Prefijo link-local fe80::/64 + ID de interfaz. Con un RA de prefijo /64, SLAAC arma también la global.</li>
+    </ol>
+    <ul>
+      <li><strong>ND</strong>: RS/RA (router solicitation / advertisement: prefijo, gateway, autoconfiguración), NS/NA (resolución de MAC, como ARP, y DAD = detección de duplicados), Redirect.</li>
+      <li>Sin link-local no hay ND ni SLAAC: IPv6 no funciona.</li>
+      <li>Direcciones temporales (RFC 8981): IDs aleatorios para que la MAC no permita rastrear al usuario entre redes.</li>
+    </ul>
+  </div></details>
+
+  <div class="group-h"><span class="layer l" style="height:1rem"></span><h3>Enlace</h3><small>práctica 9</small></div>
+
+  <details class="topic"><summary><span class="layer l"></span><h3>Ethernet, MAC y acceso al medio</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <p>Lleva tramas entre nodos <strong>del mismo enlace</strong> (salto a salto). Servicios: entramado, direccionamiento físico, acceso al medio, detección de errores (CRC). Transporte hace lo mismo pero extremo a extremo y entre procesos.</p>
+    <ul>
+      <li><strong>MAC</strong>: 48 bits, plana (no jerárquica), los primeros 24 bits son el OUI del fabricante. Broadcast <code>ff:ff:ff:ff:ff:ff</code>.</li>
+      <li>Trama: preámbulo (8 B) · MAC destino · MAC origen · EtherType (0x0800 IPv4, 0x0806 ARP, 0x86DD IPv6) · datos 46–1500 · FCS (CRC 4 B). Destino va primero para decidir rápido si la trama es para uno.</li>
+      <li>Trama con CRC malo: se descarta. Ethernet no retransmite.</li>
+      <li><strong>CSMA/CD</strong>: escuchar antes de transmitir; si hay colisión, señal de jam y espera aleatoria con <strong>backoff exponencial binario</strong>. No es orientado a conexión. Con switches full-duplex no hay colisiones.</li>
+    </ul>
+  </div></details>
+
+  <details class="topic"><summary><span class="layer l"></span><h3>Hub, switch, router y dominios</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <div class="tbl"><table><tr><th>Dispositivo</th><th>Capa</th><th>Colisión</th><th>Broadcast</th></tr>
+      <tr><td>Hub / repetidor</td><td>1</td><td>Todo el hub es 1 dominio</td><td>No divide</td></tr>
+      <tr><td>Switch / bridge</td><td>2</td><td>1 dominio por puerto</td><td>No divide (salvo VLANs)</td></tr>
+      <tr><td>Router</td><td>3</td><td>1 por interfaz</td><td>1 por interfaz</td></tr></table></div>
+    <h4>Cómo aprende un switch (tabla CAM)</h4>
+    <ol>
+      <li>Llega una trama: anota <strong>MAC origen → puerto de entrada</strong>.</li>
+      <li>Si conoce la MAC destino: la manda solo por ese puerto (o la filtra si es el mismo puerto de entrada).</li>
+      <li>Si no la conoce, o es broadcast: <strong>flooding</strong> por todos los puertos menos el de entrada.</li>
+      <li>Las entradas expiran (aging, unos 300 s).</li>
+    </ol>
+    <p class="note">Para contestar "quién escucha": broadcast lo escucha todo el dominio de broadcast; unicast conocido solo el destino (y todos los del hub si pasa por uno); unicast desconocido, todo lo que alcance el flooding.</p>
+  </div></details>
+
+  <details class="topic" open><summary><span class="layer l"></span><h3>ARP y el recorrido completo de un paquete</h3><span class="tag p">Parcial</span></summary><div class="body">
+    <p>ARP resuelve IP → MAC <strong>dentro de la misma red</strong>. Request en broadcast, reply en unicast. El que recibe el request también aprende la MAC del que pregunta. La caché expira.</p>
+<pre>PC-A (192.168.10.3) hace ping a PC-C (192.168.10.130, otra red)
+1. Mira su tabla: destino fuera de su red → necesita la MAC del gateway .1
+2. ARP request   Eth: src=PC-A  dst=ff:ff:ff:ff:ff:ff
+                 ARP: sender=PC-A/192.168.10.3  target=00:00:00:00:00:00/192.168.10.1
+3. ARP reply     Eth: src=RtrA-eth2  dst=PC-A
+                 ARP: sender=RtrA-eth2/192.168.10.1  target=PC-A/192.168.10.3
+4. Echo request  Eth: PC-A → RtrA-eth2     IP: 192.168.10.3 → 192.168.10.130
+5. RtrA rutea, next-hop 192.168.10.210 → nuevo ARP en ese enlace (RtrA-eth0 ↔ RtrB-eth0)
+6. Echo request  Eth: RtrA-eth0 → RtrB-eth0  IP: igual que antes</pre>
+    <ul>
+      <li><strong>En cada salto cambian las MAC y se mantienen las IP</strong> (salvo NAT).</li>
+      <li>El router no reenvía broadcasts: ARP nunca obtiene la MAC de un host de otra red.</li>
+      <li>La respuesta (echo reply) ya no necesita ARP: todos aprendieron en la ida.</li>
+      <li>ARP gratuito: anuncia la propia IP (detecta duplicados, actualiza cachés). Riesgo: ARP spoofing.</li>
+      <li>Comandos: <code>ip neigh</code>, <code>arp -a</code>, <code>arp -d</code>.</li>
+    </ul>
+  </div></details>
+
+  <details class="topic"><summary><span class="layer x"></span><h3>Para más adelante (no suele estar en el parcial)</h3><span class="tag f">Futuro</span></summary><div class="body">
+    <ul>
+      <li><strong>VLAN (802.1Q)</strong>: divide un switch en varios dominios de broadcast; los trunks llevan una etiqueta de 4 bytes.</li>
+      <li><strong>STP</strong>: evita bucles entre switches bloqueando enlaces redundantes.</li>
+      <li><strong>Wi-Fi (802.11)</strong>: CSMA/CA porque no se pueden detectar colisiones en el aire; ACK por trama.</li>
+      <li><strong>OSPF</strong> (estado de enlace, Dijkstra) y <strong>BGP</strong> (entre sistemas autónomos, por políticas): lo que reemplaza a las rutas estáticas en redes grandes.</li>
+      <li><strong>Firewalls</strong>: <code>iptables</code>/nftables con cadenas INPUT, OUTPUT, FORWARD; stateful gracias a conntrack (la misma tabla que usa NAT).</li>
+      <li><strong>Debug diario</strong>: <code>curl -v</code>, <code>dig +trace</code>, <code>ss -tlnp</code>, <code>mtr</code>, <code>tcpdump -i any port 53</code>, Wireshark "Follow TCP Stream".</li>
+      <li><strong>Libro</strong>: Kurose &amp; Ross, <em>Computer Networking: A Top-Down Approach</em> (7ª ed.).</li>
+    </ul>
+  </div></details>
+</section>
+
+<!-- ===================== AUTOEVALUACIÓN ===================== -->
+<section class="view" id="practica" role="tabpanel" aria-labelledby="t-practica" hidden>
+  <h2>Autoevaluación</h2>
+  <p class="intro">Preguntas reales de los parciales 2019, 2023 y 2024 y de las prácticas. Pensá la respuesta antes de tocar. Donde dice <span class="verdict m">Con matiz</span> es buena idea preguntarlo en la consulta.</p>
+
+  <div class="group-h"><h3>Verdadero o falso de parciales</h3></div>
+  <div class="quiz">
+    <details class="card"><summary><span class="src">2024 · 6a</span><span>Enviar un ICMP Echo Request al puerto 22 puede hacerse por TCP o UDP.</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><span class="verdict f">Falso</span><p>ICMP es de capa de red y va directo en IP (protocol = 1). No tiene puertos ni usa TCP/UDP.</p></div></details>
+    <details class="card"><summary><span class="src">2024 · 6b</span><span>Los registros MX al tener prioridad distinta generan balanceo de carga.</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><span class="verdict f">Falso</span><p>Se usa siempre el de menor valor; los otros son respaldo. Hay reparto de carga solo entre MX con la misma prioridad.</p></div></details>
+    <details class="card"><summary><span class="src">2024 · 6c</span><span>Un servidor HTTP/1.1 con varios dominios los distingue por el GET y el nombre de la página.</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><span class="verdict f">Falso</span><p>Los distingue por el header <code>Host</code> (virtual hosts), obligatorio en 1.1. La línea GET solo trae la ruta.</p></div></details>
+    <details class="card"><summary><span class="src">2024 · 6d</span><span>En IPv6, 4002::1981::7/64 es válida.</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><span class="verdict f">Falso</span><p><code>::</code> aparece dos veces; sería ambiguo cuántos ceros representa cada uno.</p></div></details>
+    <details class="card"><summary><span class="src">2023 · 8A</span><span>Un segmento TCP con errores se descarta; cuando vence su RTO el emisor lo vuelve a enviar.</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><span class="verdict m">Con matiz · Verdadero</span><p>El receptor lo descarta por checksum sin avisar. El emisor lo reenvía al vencer el RTO, o antes si recibe 3 ACKs duplicados (fast retransmit).</p></div></details>
+    <details class="card"><summary><span class="src">2023 · 8B</span><span>La saturación de buffers de un router dispara el control de flujo entre emisor y receptor.</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><span class="verdict f">Falso</span><p>Eso es congestión de la red: lo maneja el control de congestión del emisor (cwnd). El control de flujo protege el buffer del receptor.</p></div></details>
+    <details class="card"><summary><span class="src">2023 · 8C</span><span>El SOA indica entre otros datos la última actualización, el TTL por defecto y el DNS primario.</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><span class="verdict v">Verdadero</span><p>MNAME = primario, serial = versión de la zona (última actualización), y el último campo es el TTL mínimo, hoy usado como TTL de caché negativa.</p></div></details>
+    <details class="card"><summary><span class="src">2023 · 8D</span><span>Hay casos en los que UDP responde con un protocolo auxiliar.</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><span class="verdict v">Verdadero</span><p>Si no hay proceso en el puerto, el host responde ICMP Destination Unreachable, port unreachable (tipo 3, código 3).</p></div></details>
+    <details class="card"><summary><span class="src">2023 · 8E</span><span>Los headers en HTTP permiten optar la versión HTTP deseada del requerimiento.</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><span class="verdict m">Con matiz · Falso</span><p>La versión va en la línea de requerimiento, no en un header. Matiz: el header <code>Upgrade</code> (h2c, websocket) y ALPN en TLS sirven para negociar. Pregunta q13.</p></div></details>
+    <details class="card"><summary><span class="src">2019 · 5a</span><span>El código 304 significa que no se encontró el recurso.</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><span class="verdict f">Falso</span><p>304 = Not Modified, respuesta a un GET condicional. No encontrado es 404.</p></div></details>
+    <details class="card"><summary><span class="src">2019 · 5b</span><span>POP corre sobre UDP y SMTP sobre TCP.</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><span class="verdict f">Falso</span><p>Ambos sobre TCP (POP3 110, SMTP 25). Necesitan confiabilidad.</p></div></details>
+    <details class="card"><summary><span class="src">2019 · 5c</span><span>SMTP es un protocolo pull.</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><span class="verdict f">Falso</span><p>SMTP es push (el emisor empuja). POP e IMAP son pull. HTTP también es pull.</p></div></details>
+    <details class="card"><summary><span class="src">2019 · 5d</span><span>IMAP es el único protocolo de acceso a correo electrónico.</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><span class="verdict f">Falso</span><p>También POP3 y el webmail por HTTP(S).</p></div></details>
+    <details class="card"><summary><span class="src">2019 · 5e</span><span>A1:B2:C3::E5::FF es una dirección IPv6 válida.</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><span class="verdict f">Falso</span><p>Doble <code>::</code>.</p></div></details>
+    <details class="card"><summary><span class="src">2019 · 5f</span><span>Con ARP puedo obtener la MAC de una IP fuera de mi red.</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><span class="verdict f">Falso</span><p>El request es broadcast y los routers no lo reenvían. Para salir de la red se pide la MAC del default gateway.</p></div></details>
+  </div>
+
+  <div class="group-h"><h3>Ejercicios resueltos</h3></div>
+  <div class="quiz">
+    <details class="card"><summary><span class="src">2024 · 1b, 1c, 1d, 1e</span><span>DNS local, versión de HTTP, MX con prioridad 5 y 6, y respuesta 301.</span><span class="reveal">Ver respuesta</span></summary><div class="ans">
+      <p><strong>1b</strong>: no autoritativa (contesta el resolver, sin flag <code>aa</code>) y recursiva (el cliente pidió <code>rd</code> y el resolver hizo todo el trabajo). Iterativas son las consultas del resolver a raíz, TLD y autoritativo.</p>
+      <p><strong>1c</strong>: HTTP/1.1 (formato texto y <code>Connection: keep-alive</code>, que HTTP/2 prohíbe). Requerimiento: <code>GET /contacto.html HTTP/1.1</code> · <code>Host: www.redes.unlp.edu.ar</code>.</p>
+      <p><strong>1d</strong>: se usa el MX de prioridad 5; el de 6 si el primero no responde. El remitente no necesita MX para enviar.</p>
+      <p><strong>1e</strong>: 301, el recurso se movió para siempre a la URL de <code>Location</code>; el navegador hace un nuevo GET a <code>/acerca-de.html</code> y puede recordar la redirección.</p>
+    </div></details>
+    <details class="card"><summary><span class="src">2024 · 3a</span><span>Completar el handshake y los SEQ/ACK con Len = 653 y 1460.</span><span class="reveal">Ver respuesta</span></summary><div class="ans">
+<pre>SYN,ACK  Seq=0  Ack=1
+ACK      Seq=1  Ack=1
+ACK      Seq=1  Ack=1  Len=653
+ACK      Seq=1  Ack=654          (servidor)
+ACK      Seq=1  Ack=654  Len=1460
+ACK      Seq=1461  Ack=654  Len=1460</pre>
+      <p>El SYN consume 1; el cliente no manda más datos, así que el servidor siempre confirma 654.</p>
+    </div></details>
+    <details class="card"><summary><span class="src">2024 · 3b</span><span>Ventana de 2000, llegan 1176 y 44 bytes sin que la app lea. ¿Win final? ¿Y si la ventana hubiese sido 0?</span><span class="reveal">Ver respuesta</span></summary><div class="ans">
+      <p>Win = 2000 − 1176 − 44 = <strong>780</strong>.</p>
+      <p>Con 0 el servidor no puede mandar los 1176 bytes: espera y envía sondas de ventana (persist timer) hasta que el cliente lea y anuncie espacio. Es <strong>control de flujo</strong>.</p>
+    </div></details>
+    <details class="card"><summary><span class="src">2023 · 4A (inicio)</span><span>Cliente con ISN 2000 y tercer segmento con SEQ=2001 ACK=4000. Completar el handshake.</span><span class="reveal">Ver respuesta</span></summary><div class="ans">
+<pre>C→S  SEQ=2000  ACK=0     LEN=0  WIN=300  SYN=1
+S→C  SEQ=3999  ACK=2001  LEN=0  WIN=100  SYN=1   (ISN servidor = 3999)
+C→S  SEQ=2001  ACK=4000  LEN=0  WIN=300  SYN=0</pre>
+      <p>Como el cliente confirma 4000, el ISN del servidor fue 3999 (el SYN consume 1). De ahí en adelante: ACK = SEQ + LEN del otro, y la WIN baja con lo recibido y sube con lo que consume la app. Revisar con los docentes cómo leer los números laterales (pregunta q17).</p>
+    </div></details>
+    <details class="card"><summary><span class="src">2023 · 5</span><span>Direcciones IPv6 de una PC con MAC 2a:e5:8d:96:9a:b4 que recibe un RA con 2901:ccee::/64 (EUI-64).</span><span class="reveal">Ver respuesta</span></summary><div class="ans">
+<pre>MAC                2a:e5:8d | 96:9a:b4
+insertar ff:fe     2a:e5:8d:ff:fe:96:9a:b4
+7º bit de 0x2a     0010 1010 → 0010 1000 = 0x28
+ID de interfaz     28e5:8dff:fe96:9ab4
+
+link-local         fe80::28e5:8dff:fe96:9ab4/64
+global (SLAAC)     2901:ccee::28e5:8dff:fe96:9ab4/64
+además             ::1 (loopback); escucha ff02::1 y ff02::1:ff96:9ab4 (solicited-node)</pre>
+    </div></details>
+    <details class="card"><summary><span class="src">Práctica 10 · 8 y 10</span><span>¿Cuáles no son válidas? 2001:0:1019:afde::1 · 2001::1871::4 · 3ffg:8712:0:1:0000:aede:aaaa:1211 · 3::1 · :: · 2001:: · 3ffe:…:affe:1001 (9 grupos)</span><span class="reveal">Ver respuesta</span></summary><div class="ans">
+      <p>No válidas: <code>2001::1871::4</code> (doble ::), <code>3ffg:…</code> (g no es hexa) y la de 9 grupos. Las demás sí.</p>
+      <p>Tipos: fe80::1 link-local · 3ffe:4543:2:100:4398::1 global · :: no especificada · ::1 loopback · ff02::2 multicast todos los routers · 2818:edbc:43e1::8721:122 global · ff02::9 multicast routers RIP.</p>
+    </div></details>
+    <details class="card"><summary><span class="src">Práctica 7 · 6</span><span>172.16.58.223/26, 163.10.5.49/27, 128.10.1.0/23, 10.1.0.0/24, 8.40.11.179/12: clase, red, hosts, broadcast.</span><span class="reveal">Ver respuesta</span></summary><div class="ans">
+      <div class="tbl"><table><tr><th>IP</th><th>Clase</th><th>Red</th><th>Broadcast</th><th>Hosts</th></tr>
+        <tr><td class="mono">172.16.58.223/26</td><td>B</td><td class="mono">172.16.58.192</td><td class="mono">172.16.58.255</td><td>62</td></tr>
+        <tr><td class="mono">163.10.5.49/27</td><td>B</td><td class="mono">163.10.5.32</td><td class="mono">163.10.5.63</td><td>30</td></tr>
+        <tr><td class="mono">128.10.1.0/23</td><td>B</td><td class="mono">128.10.0.0</td><td class="mono">128.10.1.255</td><td>510</td></tr>
+        <tr><td class="mono">10.1.0.0/24</td><td>A</td><td class="mono">10.1.0.0</td><td class="mono">10.1.0.255</td><td>254</td></tr>
+        <tr><td class="mono">8.40.11.179/12</td><td>A</td><td class="mono">8.32.0.0</td><td class="mono">8.47.255.255</td><td>2<sup>20</sup> − 2</td></tr></table></div>
+      <p>Ojo: 128.10.1.0/23 es una dirección de host, no de red.</p>
+    </div></details>
+    <details class="card"><summary><span class="src">Práctica 5 · 13</span><span>En la salida de ss: ¿cuántas establecidas, cuántos puertos escuchando, y quién inició cada cierre?</span><span class="reveal">Ver respuesta</span></summary><div class="ans">
+      <p>ESTAB: 9 líneas, pero 127.0.0.1:22 ⇄ 127.0.0.1:41220 aparece dos veces (cliente y servidor en la misma máquina), así que son <strong>8 conexiones</strong>.</p>
+      <p>LISTEN: 22, 80, 25 (TCP) y 53 en dos IPs (UDP; en UDP "LISTEN" solo indica socket abierto).</p>
+      <p>CLOSE-WAIT → cerró primero el <strong>remoto</strong>. TIME-WAIT → cerró primero el <strong>local</strong>. SYN-SENT → 1 conexión pendiente.</p>
+      <p>HTTPS: los servidores son remotos (443 en otras IPs), el cliente es el navegador local. SSH: cliente y servidor en la misma máquina.</p>
+    </div></details>
+    <details class="card"><summary><span class="src">Práctica 6 · 13</span><span>hping3 desde 10.100.25.90: --udp a 3306, -S a 25, -S a 22, -S a 110. ¿Qué vuelve?</span><span class="reveal">Ver respuesta</span></summary><div class="ans">
+      <p>Depende de la salida de ss del enunciado: puerto TCP en LISTEN → <strong>SYN+ACK</strong>; TCP cerrado → <strong>RST+ACK</strong>; UDP cerrado → <strong>ICMP port unreachable</strong>; UDP abierto → nada o la respuesta de la aplicación. Si hay firewall que descarta: nada.</p>
+    </div></details>
+    <details class="card"><summary><span class="src">Práctica 3 · 20</span><span>dig con flags "qr rd ra", ANSWER con "10 srv01" y "5 srv00", AUTHORITY con 4 servidores y ADDITIONAL con IPv4 e IPv6.</span><span class="reveal">Ver respuesta</span></summary><div class="ans">
+      <p>QUESTION y ANSWER: <code>MX</code>. AUTHORITY: <code>NS</code>. ADDITIONAL: <code>A</code> y <code>AAAA</code>.</p>
+      <p>No es autoritativa (no está <code>aa</code>); para una autoritativa preguntar a ss00…ss03. La consulta fue recursiva (<code>rd</code>) y la respuesta también (<code>ra</code>). 10 y 5 son preferencias: primero srv00.</p>
+    </div></details>
+    <details class="card"><summary><span class="src">Práctica 7 · 11 a 13</span><span>CIDR: 198.10.0–3.0/24 juntas; redes en 200.56.168.0/21; ¿128.0.0.0/2 son todas las B?</span><span class="reveal">Ver respuesta</span></summary><div class="ans">
+      <p>198.10.0.0/22. 200.56.168.0/21 = 200.56.168.0 a 200.56.175.0 (8 redes /24). 195.24.0.0/13 = 195.24.0.0 a 195.31.255.255 (8 redes /16). Sí, 128/2 son todas las B (10…); las A son 0.0.0.0/1.</p>
+    </div></details>
+  </div>
+
+  <div class="group-h"><h3>Preguntas cortas</h3></div>
+  <div class="quiz">
+    <details class="card"><summary><span>¿Por qué IPv6 no necesita el campo header length?</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><p>Porque la cabecera base es fija de 40 bytes; lo opcional va en cabeceras de extensión.</p></div></details>
+    <details class="card"><summary><span>¿En qué se diferencian control de flujo y de congestión?</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><p>Flujo: lo pide el receptor con rwnd para no llenar su buffer. Congestión: lo decide el emisor con cwnd al detectar pérdidas en la red. Se envía min(rwnd, cwnd).</p></div></details>
+    <details class="card"><summary><span>¿Por qué un dominio tiene varios DNS y uno es primario?</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><p>Redundancia y reparto de carga. Uno es primario para tener una sola copia editable; los secundarios la copian con transferencia de zona cuando sube el serial.</p></div></details>
+    <details class="card"><summary><span>¿Qué dispositivos dividen dominios de colisión y cuáles de broadcast?</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><p>Colisión: switch, bridge y router. Broadcast: solo router (o VLANs en un switch).</p></div></details>
+    <details class="card"><summary><span>¿Se puede navegar sin DNS?</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><p>Sí, escribiendo la IP, pero falla si el servidor aloja varios sitios por <code>Host</code> o si el certificado TLS no coincide con la IP.</p></div></details>
+    <details class="card"><summary><span>¿Por qué los adjuntos van en base64?</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><p>SMTP, POP e IMAP son protocolos de texto ASCII de 7 bits; los binarios se codifican con MIME/base64 (≈33% más grandes).</p></div></details>
+    <details class="card"><summary><span>¿Puede UDP usar el modelo cliente/servidor?</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><p>Sí: DNS es cliente/servidor sobre UDP. Lo que no tiene es conexión.</p></div></details>
+    <details class="card"><summary><span>¿Qué pasa si se pierde un fragmento IP?</span><span class="reveal">Ver respuesta</span></summary><div class="ans"><p>El destino descarta todo el datagrama al vencer el timer de reensamble; IP no retransmite. TCP reenvía el segmento entero.</p></div></details>
+  </div>
+</section>
+
+<!-- ===================== CORRECCIONES ===================== -->
+<section class="view" id="correcciones" role="tabpanel" aria-labelledby="t-correcciones" hidden>
+  <h2>Errores que encontré en tus apuntes</h2>
+  <p class="intro">Ya están corregidos en tus apuntes del repo (1/12). Quedan acá como lista de lo que cambió: las primeras son las que te podían costar puntos.</p>
+  <div class="fix"><span class="file">teoria/03_capa_red/IP.md · Longitud de prefijo</span><p class="was">Si las longitudes de prefijo son iguales, las direcciones pertenecen a la misma red.</p><p class="is">Están en la misma red si al aplicar la máscara dan la misma dirección de red. 192.168.1.1/24 y 192.168.2.1/24 tienen igual prefijo y están en redes distintas.</p><span class="tag u">Útil</span></div>
+
+  <div class="fix"><span class="file">teoria/02_capa_transporte/TCP.md · Relación entre SEQ y ACK</span><p class="was">Si se envía SEQ 100, el ACK es 101; luego SEQ 101 → ACK 102.</p><p class="is">ACK = SEQ + LEN. Solo da +1 si el segmento lleva 1 byte o es SYN/FIN. Con 653 bytes desde SEQ 1, el ACK es 654.</p><span class="tag p">Prioridad</span></div>
+  <div class="fix"><span class="file">teoria/02_capa_transporte/TCP.md · NAK</span><p class="was">Se reconoce cuando se detectan 4 ACKs duplicados.</p><p class="is">3 ACKs duplicados (4 ACKs iguales en total) disparan fast retransmit. Tu control_de_congestion.md ya dice 3.</p><span class="tag p">Prioridad</span></div>
+  <div class="fix"><span class="file">teoria/02_capa_transporte/control_de_congestion.md · Slow Start</span><p class="was">Duplica cwnd cada vez que recibe un ACK.</p><p class="is">Suma 1 MSS por ACK, y eso hace que se duplique por RTT.</p><span class="tag p">Prioridad</span></div>
+  <div class="fix"><span class="file">teoria/02_capa_transporte/control_de_congestion.md · Fases</span><p class="was">En Slow Start, ante 3 ACKs duplicados o timeout, cwnd vuelve a 1 MSS.</p><p class="is">Eso es Tahoe. En Reno, 3 dup ACK → ssthresh = cwnd/2, cwnd = ssthresh y sigue en Congestion Avoidance. Timeout → cwnd = 1 en ambas. "Fast Recovery" quedó sin terminar.</p><span class="tag p">Prioridad</span></div>
+  <div class="fix"><span class="file">teoria/02_capa_transporte/control_de_congestion.md · Dato sobre Timeout</span><p class="was">El Timeout es siempre 4 veces más grande que el RTT.</p><p class="is">RTO = EstimatedRTT + 4·DevRTT. El 4 multiplica a la desviación, no al RTT.</p><span class="tag p">Prioridad</span></div>
+  <div class="fix"><span class="file">teoria/03_capa_red/clases_direcciones_ip.md · IP no especificada</span><p class="was">Dirección no especificada: 127.0.0.0, usada en DHCP.</p><p class="is">Es 0.0.0.0. 127.0.0.0/8 es loopback.</p><span class="tag p">Prioridad</span></div>
+  <div class="fix"><span class="file">teoria/03_capa_red/clases_direcciones_ip.md · Clase A y D</span><p class="was">Clase A de 0.0.0.0 a 126.255.255.255 con 128 redes. Clase D con 1 octeto de NETID y 256 redes.</p><p class="is">Clase A va de 0 a 127 (128 redes, 126 útiles sin la 0 y la 127). Clase D es multicast y no tiene NETID/HOSTID.</p><span class="tag u">Útil</span></div>
+  <div class="fix"><span class="file">teoria/03_capa_red/NAT.md · NAPT</span><p class="was">Buena práctica: mantener el mismo puerto y cambiar la IP; otro host con el mismo puerto recibe otra IP pública.</p><p class="is">NAPT usa una sola IP pública y distingue por puerto. Conserva el puerto origen si está libre y lo cambia si choca. Usar varias IPs es NAT con pool, otra cosa.</p><span class="tag p">Prioridad</span></div>
+  <div class="fix"><span class="file">teoria/03_capa_red/ruteo.md · Router vs Host</span><p class="was">Los routers tienen como máximo 2 interfaces y los hosts pueden tener muchas.</p><p class="is">Un router tiene 2 o más interfaces y reenvía paquetes entre ellas (ip_forward = 1). Un host puede tener varias, pero no reenvía.</p><span class="tag p">Prioridad</span></div>
+  <div class="fix"><span class="file">teoria/03_capa_red/DHCP.md · Introducción</span><p class="was">Es un protocolo de L3.</p><p class="is">Es de capa de aplicación sobre UDP (67 servidor, 68 cliente). Configura cosas de capa 3.</p><span class="tag u">Útil</span></div>
+  <div class="fix"><span class="file">teoria/03_capa_red/IP.md · Cálculo de la máscara</span><p class="was">Máscara = 256 − 2^(32 − prefijo).</p><p class="is">Vale solo para el octeto donde termina el prefijo: valor del octeto = 256 − 2^(bits de host en ese octeto). /20 → 256 − 2^4 = 240 → 255.255.240.0.</p><span class="tag u">Útil</span></div>
+  <div class="fix"><span class="file">teoria/03_capa_red/IP.md · Ejemplo VLSM</span><p class="was">Para la red A toma 193.168.4.128/25, "la última división". El ejemplo queda cortado.</p><p class="is">Las prácticas piden la primera dirección posible: A = 193.168.4.0/25, B = .128/26, C = .192/27, D = .224/27.</p><span class="tag u">Útil</span></div>
+  <div class="fix"><span class="file">teoria/01_capa_aplicacion/HTTP2.md · Multiplexación</span><p class="was">En HTTP/1.1 cada solicitud requería una nueva conexión TCP.</p><p class="is">Eso es HTTP/1.0. HTTP/1.1 tiene conexiones persistentes; su problema es que en cada conexión las respuestas salen en orden (bloqueo de cabeza de línea), por eso los navegadores abrían ~6 conexiones.</p><span class="tag u">Útil</span></div>
+  <div class="fix"><span class="file">teoria/01_capa_aplicacion/TLS.md</span><p class="was">Se utiliza el puerto 443 en lugar del 8080.</p><p class="is">443 en lugar del 80. 8080 es un puerto alternativo común, no el estándar.</p><span class="tag u">Útil</span></div>
+  <div class="fix"><span class="file">teoria/01_capa_aplicacion/comparacion_metodos_http.md</span><p class="was">LINK y UNLINK existen en HTTP 1.0, 1.1 y 2.</p><p class="is">Solo en 1.0 (apéndice de la RFC 1945); 1.1 los quitó. HTTP/2 tiene los mismos métodos que 1.1. Además PATCH llegó después (RFC 5789).</p><span class="tag f">Detalle</span></div>
+  <div class="fix"><span class="file">teoria/01_capa_aplicacion/HTTP.md · Códigos</span><p class="was">403 Access Forbidden; 501 Method Not Implemented. Falta el 304.</p><p class="is">403 Forbidden, 501 Not Implemented. Agregar 304 Not Modified (cayó en el parcial 2019) y 302 Found.</p><span class="tag u">Útil</span></div>
+  <div class="fix"><span class="file">teoria/01_capa_aplicacion/Email.md · SMTP/ESMTP</span><p class="was">ESMTP funciona en el puerto 25; "se responde con HELO, MAIL FROM…".</p><p class="is">Entre servidores, 25; del cliente al servidor, 587 (submission) o 465 (TLS). HELO, MAIL FROM, RCPT TO, DATA y QUIT son comandos del cliente; el servidor responde con códigos.</p><span class="tag u">Útil</span></div>
+  <div class="fix"><span class="file">teoria/01_capa_aplicacion/DNS.md · TTL</span><p class="was">TTL aparece como un tipo de registro.</p><p class="is">TTL es un campo de cada registro, no un tipo. Además al vencer se vuelve a consultar a cualquier autoritativo, no solo al primario.</p><span class="tag f">Detalle</span></div>
+  <div class="fix"><span class="file">teoria/02_capa_transporte/TCP.md · Stop and Wait</span><p class="was">Stop and Wait es un método utilizado en TCP.</p><p class="is">Es un ARQ genérico que sirve de punto de partida; TCP usa ventana deslizante con pipelining.</p><span class="tag f">Detalle</span></div>
+  <div class="fix"><span class="file">teoria/04_capa_enlace/ethernet.md · Verificación de errores</span><p class="was">Si se detectan errores, el dispositivo puede solicitar la retransmisión de la trama.</p><p class="is">Ethernet descarta la trama y no retransmite. Recupera TCP si corresponde.</p><span class="tag u">Útil</span></div>
+  <div class="fix"><span class="file">teoria/03_capa_red/fragmentacion.md · MSS</span><p class="was">Si algún router tiene MTU menor a 1460 bytes, se fragmenta.</p><p class="is">Se fragmenta si el datagrama completo (1500 con cabeceras) supera el MTU del enlace de salida. 1460 es el MSS, los datos de TCP.</p><span class="tag u">Útil</span></div>
+  <div class="fix"><span class="file">teoria/04_capa_enlace/deteccion_de_colision.md (antes en 03_capa_red)</span><p class="was">Estaba en la carpeta de capa de red. Si el canal está ocupado espera un tiempo aleatorio.</p><p class="is">CSMA/CD es de capa de enlace. Con canal ocupado espera a que se libere; el tiempo aleatorio (backoff exponencial binario) es después de una colisión.</p><span class="tag f">Detalle</span></div>
+  <div class="fix"><span class="file">teoria/03_capa_red/ICMP.md · tracepath</span><p class="was">tracepath utiliza ICMP.</p><p class="is">tracepath y traceroute de Linux mandan UDP y reciben ICMP Time Exceeded. tracert de Windows usa ICMP Echo.</p><span class="tag f">Detalle</span></div>
+</section>
+
+<!-- ===================== MACHETE ===================== -->
+<section class="view" id="machete" role="tabpanel" aria-labelledby="t-machete" hidden>
+  <h2>Machete</h2>
+  <div class="grid2">
+    <div class="cheat"><h3>Puertos</h3><div class="tbl"><table><tr><th>Servicio</th><th>Puerto</th></tr>
+      <tr><td>FTP datos · control</td><td class="mono">20 · 21 TCP</td></tr>
+      <tr><td>SSH / SFTP</td><td class="mono">22 TCP</td></tr>
+      <tr><td>Telnet</td><td class="mono">23 TCP</td></tr>
+      <tr><td>SMTP · submission · SMTPS</td><td class="mono">25 · 587 · 465</td></tr>
+      <tr><td>DNS</td><td class="mono">53 UDP/TCP</td></tr>
+      <tr><td>DHCP servidor · cliente</td><td class="mono">67 · 68 UDP</td></tr>
+      <tr><td>HTTP · HTTPS</td><td class="mono">80 · 443 TCP</td></tr>
+      <tr><td>POP3 · POP3S</td><td class="mono">110 · 995</td></tr>
+      <tr><td>IMAP · IMAPS</td><td class="mono">143 · 993</td></tr>
+      <tr><td>DoT</td><td class="mono">853</td></tr>
+      <tr><td>MySQL</td><td class="mono">3306</td></tr>
+      <tr><td>Archivo</td><td class="mono">/etc/services</td></tr></table></div></div>
+
+    <div class="cheat"><h3>Máscaras</h3><div class="tbl"><table><tr><th>Prefijo</th><th>Último octeto</th><th>Bloque</th><th>Hosts</th></tr>
+      <tr><td class="mono">/24</td><td class="mono">0</td><td>256</td><td>254</td></tr>
+      <tr><td class="mono">/25</td><td class="mono">128</td><td>128</td><td>126</td></tr>
+      <tr><td class="mono">/26</td><td class="mono">192</td><td>64</td><td>62</td></tr>
+      <tr><td class="mono">/27</td><td class="mono">224</td><td>32</td><td>30</td></tr>
+      <tr><td class="mono">/28</td><td class="mono">240</td><td>16</td><td>14</td></tr>
+      <tr><td class="mono">/29</td><td class="mono">248</td><td>8</td><td>6</td></tr>
+      <tr><td class="mono">/30</td><td class="mono">252</td><td>4</td><td>2</td></tr>
+      <tr><td class="mono">/31</td><td class="mono">254</td><td>2</td><td>2 (punto a punto)</td></tr>
+      <tr><td class="mono">/32</td><td class="mono">255</td><td>1</td><td>host</td></tr></table></div>
+      <p class="frame-cap">/16 a /23: lo mismo en el tercer octeto. /23 = 510 hosts, /22 = 1022, /21 = 2046.</p></div>
+
+    <div class="cheat"><h3>Fórmulas</h3>
+<pre>hosts       = 2^h − 2
+bloque      = 256 − octeto de máscara
+ACK         = SEQ + LEN   (SYN, FIN = 1)
+rwnd        = buffer − (recibido − leído)
+W           = min(rwnd, cwnd)
+throughput  ≈ W / RTT
+ventana opt ≈ ancho de banda × RTT
+RTO         = EstRTT + 4·DevRTT
+EstRTT      = 7/8·EstRTT + 1/8·Sample
+MSS         = MTU − 20 − 20 = 1460
+offset frag = bytes / 8
+SR ventana  ≤ 2^k / 2</pre></div>
+
+    <div class="cheat"><h3>Números que se cruzan</h3><div class="tbl"><table><tr><th>Campo</th><th>Valor</th></tr>
+      <tr><td>IP protocol</td><td class="mono">1 ICMP · 6 TCP · 17 UDP · 58 ICMPv6</td></tr>
+      <tr><td>EtherType</td><td class="mono">0x0800 IPv4 · 0x0806 ARP · 0x86DD IPv6</td></tr>
+      <tr><td>ICMP</td><td class="mono">8/0 ping · 3 unreach · 11 TTL · 5 redirect</td></tr>
+      <tr><td>Cabeceras</td><td class="mono">Eth 14+4 · IPv4 20 · IPv6 40 · TCP 20 · UDP 8</td></tr>
+      <tr><td>Ethernet datos</td><td class="mono">46 – 1500</td></tr>
+      <tr><td>Flags dig</td><td class="mono">qr resp · aa autoritativa · rd pide rec. · ra ofrece rec. · tc truncada</td></tr></table></div></div>
+
+    <div class="cheat"><h3>Comandos</h3>
+<pre>curl -v -I -X GET -H "Host: x" URL
+dig x.com MX | NS | SOA | AXFR
+dig @servidor nombre +norecurse
+dig -x 163.10.5.1
+ss -natup          netstat -tulnp
+hping3 -S -p 22 IP     hping3 --udp -p 53 IP
+traceroute -n -I IP    tracepath IP
+ip addr add 10.0.0.1/24 dev eth0
+ip route add default via 10.0.0.254
+ip neigh            arp -a
+conntrack -L        iptables -L
+cat /proc/sys/net/ipv4/ip_forward</pre></div>
+
+    <div class="cheat"><h3>Antes de entregar</h3>
+      <ul>
+        <li>¿Justifiqué cada V/F, también los verdaderos?</li>
+        <li>¿Las IPs asignadas son de red/host válidas y no de clase D/E ni loopback?</li>
+        <li>¿El next-hop es una IP vecina y no la interfaz propia?</li>
+        <li>¿La tabla tiene la ruta default hacia el borde y la vuelta existe?</li>
+        <li>¿Sumé 1 por SYN y por FIN?</li>
+        <li>¿Usé la primera dirección de cada red para el router, como pide el enunciado?</li>
+        <li>¿El ARP pregunta por el next-hop y no por el destino final?</li>
+      </ul></div>
+  </div>
+</section>
+
+<footer>Supuestos: el parcial abarca de la práctica 1 a la 10 (aplicación, transporte, red e IPv6, enlace), como los parciales 2023 y 2019. Si en la consulta te dicen otro temario, priorizá esas pestañas. Fuentes: tus apuntes del repo; prácticas 2 a 10, explicación de ruteo y ARP y parciales 2019, 2023 y 2024 de tu Drive; Kurose &amp; Ross.</footer>
+</main>
+
+<script>
+(function(){
+  var views=["consulta","resumen","practica","correcciones","machete"];
+  var tabs=document.querySelectorAll(".tab");
+  function show(v){
+    if(views.indexOf(v)<0)v="consulta";
+    views.forEach(function(id){document.getElementById(id).hidden=(id!==v)});
+    tabs.forEach(function(t){t.setAttribute("aria-selected",t.dataset.view===v?"true":"false")});
+    var cur=document.querySelector('.tab[data-view="'+v+'"]');
+    if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:"nearest",inline:"center"});
+  }
+  tabs.forEach(function(t){t.addEventListener("click",function(){
+    if(location.hash!=="#"+t.dataset.view){location.hash=t.dataset.view}else{show(t.dataset.view)}
+    window.scrollTo(0,0);
+  })});
+  window.addEventListener("hashchange",function(){show(location.hash.slice(1))});
+  show(location.hash.slice(1));
+
+  var KEY="repaso-redes-preguntas";
+  var state={};
+  try{state=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){state={}}
+  var boxes=document.querySelectorAll(".q input[type=checkbox]");
+  var prog=document.getElementById("qprog");
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+  function paint(){
+    var n=0;
+    boxes.forEach(function(b){b.checked=!!state[b.id];b.closest(".q").classList.toggle("done",b.checked);if(b.checked)n++});
+    prog.textContent=n+" de "+boxes.length+" preguntadas";
+  }
+  boxes.forEach(function(b){b.addEventListener("change",function(){state[b.id]=b.checked;save();paint()})});
+  document.getElementById("qreset").addEventListener("click",function(){state={};save();paint()});
+  paint();
+})();
+</script>

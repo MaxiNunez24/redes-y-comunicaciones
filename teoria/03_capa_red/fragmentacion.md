@@ -6,7 +6,7 @@ Debido a que hay diferentes capas de enlaces con diferentes MTUs, es posible que
 ### MSS (Maximum Segment Size)
 Este se calcula: MSS = MTU - 20 bytes (IP header) - 20 bytes (TCP header) = 1460 bytes (MSS)
 
-Si algun router tiene un MTU menor a 1460 bytes, el datagrama IP será fragmentado en varios fragmentos más pequeños que puedan ser transmitidos a través de la red. Cada fragmento tendrá su propio encabezado IP y se enviará como un datagrama independiente.
+Si el datagrama IP completo (por ejemplo, 1500 bytes con cabeceras) supera el MTU del enlace por el que un router debe reenviarlo, y tiene DF = 0, el datagrama será fragmentado en varios fragmentos más pequeños que puedan ser transmitidos a través de la red. Cada fragmento tendrá su propio encabezado IP y se enviará como un datagrama independiente.
 
 ### Fragmentos
 Son múltiplos de 8 bytes, excepto el último fragmento que puede ser menor. Esto se debe a que el campo de desplazamiento de fragmento (Fragment Offset) en el encabezado IP se mide en unidades de 8 bytes. Por lo tanto, todos los fragmentos, excepto el último, deben tener un tamaño que sea un múltiplo de 8 bytes para que el receptor pueda reconstruir correctamente el datagrama original.
@@ -47,3 +47,4 @@ version | header length | DS (differentiated services) | ECN (explicit congestio
 - options: variable, contiene opciones de configuración específicas del protocolo IP. Puede incluir información adicional para el procesamiento del datagrama, como información de calidad de servicio (QoS) o información de seguridad.
 
 ### Path MTU Discovery
+El emisor envía los datagramas con DF = 1. Si algún router no puede reenviarlo porque supera el MTU del enlace, lo descarta y responde con ICMP Destination Unreachable, código 4 ("Fragmentation Needed"), indicando el MTU de ese enlace. El emisor achica el tamaño y reintenta, hasta encontrar el MTU mínimo del camino. Por eso bloquear todo ICMP puede romper conexiones. En IPv6 los routers nunca fragmentan, así que PMTUD es obligatorio (con ICMPv6 "Packet Too Big").

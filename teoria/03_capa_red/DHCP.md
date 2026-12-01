@@ -1,6 +1,6 @@
 # DHCP (Dynamic Host Configuration Protocol)
 ## Introducción
-Es un protocolo de L3, que de forma simplificada solo requiere una dirección IP, una máscara y gateway. Se utiliza para solicitar una dirección IP en una red de forma automática.
+Es un protocolo de capa de aplicación que corre sobre UDP (servidor en el puerto 67, cliente en el 68) y configura parámetros de capa 3: de forma simplificada solo requiere una dirección IP, una máscara y gateway. Se utiliza para solicitar una dirección IP en una red de forma automática.
 
 ## Pasos
 - Se hace un broadcast a la red solicitando una dirección IP. Al no tener una dirección IP asignada se utiliza la dirección 0.0.0.0 y el broadcast 255.255.255.255 ya que no se conoce la dirección del servidor DHCP. El mensaje enviado es un ***DHCPDISCOVER***.
@@ -13,7 +13,7 @@ Es un protocolo de L3, que de forma simplificada solo requiere una dirección IP
 
 - El cliente configura su interfaz de red con la dirección IP asignada y los parámetros de configuración proporcionados por el servidor DHCP.
 
-- El cliente puede renovar su dirección IP antes de que expire el tiempo de arrendamiento (lease time) enviando un mensaje ***DHCPREQUEST*** al servidor DHCP. El servidor responde con un ***DHCPACK***, confirmando la renovación de la dirección IP y actualizando el tiempo de arrendamiento en su base de datos. En caso de que haya expirado el tiempo de arrendamiento el servidor devuelve un ***DHCPNAK*** y el cliente debe repetir el proceso de descubrimiento y solicitud de dirección IP.
+- El cliente puede renovar su dirección IP antes de que expire el tiempo de arrendamiento (lease time) enviando un mensaje ***DHCPREQUEST*** al servidor DHCP. El servidor responde con un ***DHCPACK***, confirmando la renovación de la dirección IP y actualizando el tiempo de arrendamiento en su base de datos. Si la dirección ya no es válida (por ejemplo, el cliente cambió de red o el servidor la reasignó), el servidor devuelve un ***DHCPNAK***; y si el lease expira sin renovarse, el cliente pierde la IP. En ambos casos y el cliente debe repetir el proceso de descubrimiento y solicitud de dirección IP.
 
 ## Configuración
 Es recomendable que si se tiene más de un servidor DHCP cada uno otorgue un rango configurado de direcciones IP.

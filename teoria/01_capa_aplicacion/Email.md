@@ -10,13 +10,13 @@ El funcionamiento del correo electrónico se basa en la utilización de protocol
 
 ## Protocolos
 ### SMTP (Simple Mail Transfer Protocol)
-SMTP es el protocolo estándar para enviar correos electrónicos. Funciona en el puerto 25 y se encarga de la transmisión de los mensajes desde el cliente de correo al servidor de correo y entre servidores de correo. Se responde con HELO, MAIL FROM, RCPT TO, DATA y QUIT para establecer la comunicación y enviar el mensaje.
+SMTP es el protocolo estándar para enviar correos electrónicos. Funciona en el puerto 25 y se encarga de la transmisión de los mensajes desde el cliente de correo al servidor de correo y entre servidores de correo. El cliente envía los comandos HELO, MAIL FROM, RCPT TO, DATA y QUIT, y el servidor responde a cada uno con un código numérico (220, 250, 354, 221...).
 
 ### ESMTP (Extended Simple Mail Transfer Protocol)
-ESMTP es una extensión del protocolo SMTP que permite la transmisión de mensajes con características adicionales, como la autenticación de usuarios y el envío de archivos adjuntos. Funciona en el mismo puerto que SMTP (25) y es compatible con la mayoría de los servidores de correo modernos. Se responde con EHLO, MAIL FROM, RCPT TO, DATA y QUIT para establecer la comunicación y enviar el mensaje.
+ESMTP es una extensión del protocolo SMTP que permite la transmisión de mensajes con características adicionales, como la autenticación de usuarios y el envío de archivos adjuntos. Entre servidores funciona en el puerto 25; para el envío desde el cliente (submission) se usa el 587. Es compatible con la mayoría de los servidores de correo modernos. El cliente envía EHLO (en lugar de HELO), MAIL FROM, RCPT TO, DATA y QUIT; ante EHLO el servidor responde la lista de extensiones que soporta (AUTH, STARTTLS, SIZE...).
 
-### ESTMPS (Extended Simple Mail Transfer Protocol Secure)
-ESTMPS es una versión segura de ESMTP que utiliza cifrado SSL/TLS para proteger la comunicación entre el cliente de correo y el servidor de correo. Funciona en el puerto 465 y ofrece las mismas funcionalidades que ESMTP, pero con mayor seguridad. Se responde con EHLO, MAIL FROM, RCPT TO, DATA y QUIT para establecer la comunicación y enviar el mensaje.
+### SMTPS (SMTP sobre TLS implícito)
+SMTPS es una versión segura de ESMTP que utiliza cifrado SSL/TLS para proteger la comunicación entre el cliente de correo y el servidor de correo. Funciona en el puerto 465 y ofrece las mismas funcionalidades que ESMTP, pero con mayor seguridad. El cliente envía EHLO (en lugar de HELO), MAIL FROM, RCPT TO, DATA y QUIT; ante EHLO el servidor responde la lista de extensiones que soporta (AUTH, STARTTLS, SIZE...).
 
 ### IMAP4 (Internet Message Access Protocol version 4)
 IMAP4 es un protocolo que permite acceder a los correos electrónicos almacenados en un servidor de correo. Funciona en el puerto 143 y permite a los usuarios gestionar sus correos electrónicos desde múltiples dispositivos, manteniendo los mensajes en el servidor.
@@ -25,7 +25,7 @@ IMAP4 es un protocolo que permite acceder a los correos electrónicos almacenado
 IMAPS es una versión segura de IMAP4 que utiliza cifrado SSL/TLS para proteger la comunicación entre el cliente de correo y el servidor de correo. Funciona en el puerto 993 y ofrece las mismas funcionalidades que IMAP4, pero con mayor seguridad.
 
 ### POP3 (Post Office Protocol version 3)
-POP3 es un protocolo que permite descargar los correos electrónicos desde un servidor de correo al cliente de correo. Funciona en el puerto 110 y, a diferencia de IMAP, los mensajes se eliminan del servidor después de ser descargados, lo que significa que solo se pueden acceder desde el dispositivo donde se descargaron.
+POP3 es un protocolo que permite descargar los correos electrónicos desde un servidor de correo al cliente de correo. Funciona en el puerto 110 y, a diferencia de IMAP, por lo general los mensajes se eliminan del servidor después de ser descargados (el cliente puede configurarse para dejar una copia), lo que significa que solo se pueden acceder desde el dispositivo donde se descargaron.
 
 ### POP3S (Post Office Protocol version 3 Secure)
 POP3S es una versión segura de POP3 que utiliza cifrado SSL/TLS para proteger la comunicación entre el cliente de correo y el servidor de correo. Funciona en el puerto 995 y ofrece las mismas funcionalidades que POP3, pero con mayor seguridad.

@@ -7,11 +7,13 @@
 |PUT|PUT|PUT|
 |DELETE|DELETE|DELETE|
 |HEAD|HEAD|HEAD|
-|LINK|LINK|LINK|
-|UNLINK|UNLINK|UNLINK|
+|LINK| - | - |
+|UNLINK| - | - |
 | - |OPTIONS|OPTIONS|
 | - | CONNECT | CONNECT |
 | - | TRACE | TRACE |
+
+> LINK y UNLINK aparecen en HTTP/1.0 como métodos adicionales (apéndice de la RFC 1945) y se quitaron en HTTP/1.1. HTTP/2 mantiene los mismos métodos y semántica que HTTP/1.1. PATCH se agregó después (RFC 5789).
 
 ## Explicación Métodos
 ### GET

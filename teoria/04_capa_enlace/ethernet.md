@@ -27,7 +27,7 @@ El flujo de comunicación en una red Ethernet sigue un proceso estructurado que 
 1. **Inicio de la comunicación**: Un dispositivo que desea enviar datos inicia la comunicación generando una trama Ethernet. Esta trama incluye la dirección MAC de destino, la dirección MAC de origen, el tipo/longitud, los datos y el FCS.
 2. **Transmisión de la trama**: La trama se envía a través del medio de transmisión (como cables de par trenzado o fibra óptica) hacia el dispositivo de destino. Durante este proceso, los dispositivos en la red escuchan el medio para detectar si la trama está destinada a ellos.
 3. **Recepción de la trama**: El dispositivo de destino recibe la trama y verifica la dirección MAC de destino. Si coincide con su propia dirección MAC, el dispositivo acepta la trama; de lo contrario, la descarta.
-4. **Verificación de errores**: El dispositivo receptor utiliza el campo FCS para verificar la integridad de los datos recibidos. Si se detectan errores, el dispositivo puede solicitar la retransmisión de la trama o descartar los datos, dependiendo del protocolo utilizado. 
+4. **Verificación de errores**: El dispositivo receptor utiliza el campo FCS para verificar la integridad de los datos recibidos. Si se detectan errores, la trama se descarta en silencio: Ethernet no retransmite (si hace falta, la recuperación la hace TCP). 
 
 ### Flujo de una comunicación Ethernet con IPv4
 Cuando se utiliza el protocolo IPv4 en una comunicación Ethernet, el flujo de datos sigue un proceso similar al descrito anteriormente, pero con la adición de la encapsulación de los datos en paquetes IPv4. A continuación, se describe el flujo de una comunicación Ethernet con IPv4:

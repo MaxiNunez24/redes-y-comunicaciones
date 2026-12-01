@@ -65,10 +65,10 @@ El protocolo TCP se puede representar mediante una máquina de estados finita (F
 ![Diagrama FSM de estados TCP](assets/FSM_TCP.png)
 
 ## Relación entre SEQ y ACK
-En TCP, los números de secuencia (SEQ) y los números de acuse de recibo (ACK) están estrechamente relacionados. El número de secuencia indica el orden de los segmentos enviados, mientras que el número de acuse de recibo indica el siguiente número de secuencia que el receptor espera recibir. Esta relación permite al receptor reensamblar los datos correctamente y garantiza la entrega confiable de los datos. Por ejemplo, si el emisor envía un segmento con un número de secuencia de 100 y el receptor recibe correctamente ese segmento, enviará un acuse de recibo con un número de secuencia de 101, indicando que espera recibir el siguiente segmento con ese número de secuencia. Y viceversa, si el receptor recibe un segmento con un número de secuencia de 101, enviará un acuse de recibo con un número de secuencia de 102, indicando que espera recibir el siguiente segmento con ese número de secuencia. Esta relación entre SEQ y ACK permite a TCP garantizar la entrega confiable de los datos y mantener el orden correcto de los segmentos durante la transmisión.
+En TCP, los números de secuencia (SEQ) y los números de acuse de recibo (ACK) están estrechamente relacionados. El número de secuencia indica el orden de los segmentos enviados, mientras que el número de acuse de recibo indica el siguiente número de secuencia que el receptor espera recibir. Esta relación permite al receptor reensamblar los datos correctamente y garantiza la entrega confiable de los datos. El ACK se calcula como **ACK = SEQ recibido + LEN** (bytes de datos del segmento). Por ejemplo, si el emisor envía un segmento con SEQ = 100 y 50 bytes de datos, el receptor responde ACK = 150, indicando que espera el byte 150. Los segmentos **SYN y FIN consumen 1 número de secuencia** aunque no lleven datos (por eso, con ISN = 0, después del handshake se usa SEQ = 1); un ACK puro no consume ninguno. Esta relación entre SEQ y ACK permite a TCP garantizar la entrega confiable de los datos y mantener el orden correcto de los segmentos durante la transmisión.
 
 ## Stop and Wait (SW)
-El protocolo Stop and Wait es un método simple de control de flujo y retransmisión utilizado en TCP. En este método, el emisor envía un segmento y espera un acuse de recibo (ACK) del receptor antes de enviar el siguiente segmento. Si no se recibe un ACK dentro de un tiempo determinado, el emisor retransmite el segmento. Este método garantiza la entrega confiable de datos, pero puede ser ineficiente en redes con alta latencia, ya que el emisor debe esperar a que el receptor confirme la recepción de cada segmento antes de enviar el siguiente.
+El protocolo Stop and Wait es un método simple de control de errores (ARQ) que sirve como punto de partida para entender TCP; TCP no lo usa, sino una ventana deslizante con pipelining. En este método, el emisor envía un segmento y espera un acuse de recibo (ACK) del receptor antes de enviar el siguiente segmento. Si no se recibe un ACK dentro de un tiempo determinado, el emisor retransmite el segmento. Este método garantiza la entrega confiable de datos, pero puede ser ineficiente en redes con alta latencia, ya que el emisor debe esperar a que el receptor confirme la recepción de cada segmento antes de enviar el siguiente.
 
 ## Control de errores
 ### Go Back-N (GBN) y Selective Repeat (SR)
@@ -82,7 +82,7 @@ TCP utiliza mecanismos de control de flujo y retransmisión para garantizar la e
 TCP utiliza un mecanismo de detección de errores basado en el uso de sumas de verificación (checksums) para garantizar la integridad de los datos transmitidos. Cada segmento TCP incluye un campo de checksum en su encabezado, que se calcula a partir de los datos del segmento y algunos campos del encabezado. Cuando el receptor recibe un segmento, calcula el checksum nuevamente y lo compara con el valor recibido. Si los valores coinciden, se considera que el segmento se recibió correctamente; de lo contrario, se descarta el segmento y se solicita su retransmisión.
 
 #### NAK (Negative Acknowledgment)
-Es un concepto dentro del protocolo que no existe implícitamente como flag, pero se reconocen cuando se detectan 4 ACKs duplicados, lo que indica que un segmento se ha perdido o llegó con errores. En este caso, el emisor retransmite el segmento correspondiente sin esperar a que se agote el tiempo de espera (RTO). Esto permite una recuperación más rápida de los errores y mejora la eficiencia de la comunicación. 
+Es un concepto dentro del protocolo que no existe implícitamente como flag, pero se reconocen cuando se reciben 3 ACKs duplicados (4 ACKs iguales en total), lo que indica que un segmento se ha perdido o llegó con errores. En este caso, el emisor retransmite el segmento correspondiente sin esperar a que se agote el tiempo de espera (RTO). Esto permite una recuperación más rápida de los errores y mejora la eficiencia de la comunicación. 
 
 #### Cálculo de RTO (Retransmission Timeout)
 El tiempo de espera para la retransmisión (RTO) es un parámetro crítico en TCP que determina cuánto tiempo debe esperar el emisor antes de retransmitir un segmento si no recibe un acuse de recibo (ACK) del receptor. El RTO se calcula utilizando el tiempo de ida y vuelta (RTT) estimado y su variación, lo que permite adaptarse a las condiciones cambiantes de la red. El cálculo del RTO se realiza mediante el siguiente algoritmo:
@@ -95,7 +95,17 @@ $$
 RTO = RTT + 4 \times RTTvar
 $$
 
-Las nuevas muestras tienen un peso de 1/8, mientras que las muestras anteriores tienen un peso de 7/8. Esto permite que el RTO se ajuste dinámicamente a las condiciones de la red y minimice la probabilidad de retransmisiones innecesarias.
+Donde RTT es el RTT estimado y RTTvar su desviación:
+
+$$
+EstimatedRTT = \tfrac{7}{8} \cdot EstimatedRTT + \tfrac{1}{8} \cdot SampleRTT
+$$
+
+$$
+DevRTT = \tfrac{3}{4} \cdot DevRTT + \tfrac{1}{4} \cdot |SampleRTT - EstimatedRTT|
+$$
+
+Las nuevas muestras tienen un peso de 1/8, mientras que las muestras anteriores tienen un peso de 7/8. El 4 multiplica a la desviación, no al RTT. Tras cada timeout el RTO se duplica, y no se toman muestras de segmentos retransmitidos (algoritmo de Karn). Esto permite que el RTO se ajuste dinámicamente a las condiciones de la red y minimice la probabilidad de retransmisiones innecesarias.
 
 
 ## Datos opcionales en el encabezado TCP

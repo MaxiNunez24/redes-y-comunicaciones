@@ -17,7 +17,7 @@ Un nombre de dominio completamente calificado (FQDN) es un nombre de dominio que
 ## Tipos de servidores DNS
 
 ### Root Servers
-Son actualmente 13 servidores raíz que forman la base de la jerarquía del DNS. Estos servidores son responsables críticos de mantener la información sobre los TLD y dirigir las consultas a los servidores autoritativos correspondientes. Los root servers son operados por diferentes organizaciones en todo el mundo y están distribuidos geográficamente para garantizar la disponibilidad y la redundancia del servicio. Se denominan con letras de la A a la M, y cada uno tiene múltiples instancias distribuidas en diferentes ubicaciones para mejorar la resiliencia y el rendimiento del sistema DNS.
+Son actualmente 13 servidores raíz lógicos (cada uno con muchas instancias físicas distribuidas por anycast) que forman la base de la jerarquía del DNS. Estos servidores son responsables críticos de mantener la información sobre los TLD y dirigir las consultas a los servidores autoritativos correspondientes. Los root servers son operados por diferentes organizaciones en todo el mundo y están distribuidos geográficamente para garantizar la disponibilidad y la redundancia del servicio. Se denominan con letras de la A a la M, y cada uno tiene múltiples instancias distribuidas en diferentes ubicaciones para mejorar la resiliencia y el rendimiento del sistema DNS.
 
 ### Top Level Domain (TLD)
 Los TLD son los dominios de nivel superior que se encuentran en la parte final de un nombre de dominio, como .com, .org, .net, .edu, entre otros. Estos dominios son administrados por organizaciones específicas y son responsables de mantener la información de los nombres de dominio registrados bajo su TLD.
@@ -71,8 +71,8 @@ El registro NS (Name Server) especifica los servidores DNS que son autoritativos
 ### TXT
 El registro TXT (Text) permite almacenar texto asociado a un nombre de dominio. Es comúnmente utilizado para verificar la propiedad de un dominio o para incluir información adicional sobre el dominio.
 
-### TTL
-El registro TTL (Time To Live) especifica el tiempo durante el cual un registro DNS debe ser almacenado en caché por los servidores DNS. Una vez que el tiempo de vida del registro ha expirado, los servidores DNS deben consultar nuevamente al servidor primario para obtener la información más reciente.
+### TTL (campo, no tipo de registro)
+El TTL (Time To Live) es un campo presente en cada registro, no un tipo de registro, y especifica el tiempo durante el cual un registro DNS debe ser almacenado en caché por los servidores DNS. Una vez que el tiempo de vida del registro ha expirado, los servidores DNS deben consultar nuevamente a un servidor autoritativo (primario o secundario) para obtener la información más reciente.
 
 ### Registros SOA (Start of Authority)
 Los registros SOA son un tipo de registro DNS que contienen información sobre la autoridad de un dominio y su configuración. Estos registros incluyen información sobre el servidor primario, el correo electrónico del administrador del dominio, el número de serie del registro, los tiempos de actualización y expiración, y otros parámetros relevantes.

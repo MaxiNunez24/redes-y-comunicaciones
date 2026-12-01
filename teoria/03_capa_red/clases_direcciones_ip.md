@@ -4,11 +4,11 @@ Al no alcanzar 256 redes para todas las redes del mundo, se decidió dividir las
 ## Clases de direcciones IP
 Las direcciones IP se dividen en cinco clases principales: A, B, C, D y E. Cada clase tiene un rango específico de direcciones IP y se utiliza para diferentes propósitos. Las clases A, B y C se utilizan para redes públicas, mientras que las clases D y E se utilizan para propósitos especiales, como multicast y experimentación.
 
-### Clase A: Direcciones IP que van desde 0.0.0.0 hasta 126.255.255.255
+### Clase A: Direcciones IP que van desde 0.0.0.0 hasta 127.255.255.255
 - La cantidad máxima de hosts por red es de 16.777.214 (2^24 - 2).
-- La cantidad máxima de redes es de 128 (2^7).
+- La cantidad máxima de redes es de 128 (2^7), de las cuales 126 son utilizables (la red 0 y la 127 están reservadas).
 - Se utiliza 1 Octeto para el NETID y 3 Octetos para el HOSTID.
-- El bit más signiificativo del primer octeto es 0, lo que significa que las direcciones IP de clase A tienen un rango de 0 a 127 en el primer octeto.
+- El bit más significativo del primer octeto es 0, lo que significa que las direcciones IP de clase A tienen un rango de 0 a 127 en el primer octeto.
 
 ### Clase B: Direcciones IP que van desde 128.0.0.0 hasta 191.255.255.255
 - La cantidad máxima de hosts por red es de 65.534 (2^16 - 2).
@@ -24,25 +24,20 @@ Las direcciones IP se dividen en cinco clases principales: A, B, C, D y E. Cada 
 
 ### Clase D: Direcciones IP que van desde 224.0.0.0 hasta 239.255.255.255
 Se utilizan para **Multicast**, son direcciones en forma plana y no jerárquica, por lo que no se pueden dividir en NETID y HOSTID. Estas direcciones se utilizan para enviar paquetes a un grupo de dispositivos en lugar de a un solo dispositivo. Las direcciones IP de clase D tienen un rango de 224 a 239 en el primer octeto.
-- La cantidad máxima de hosts por red es de 0.
-- La cantidad máxima de redes es de 256 (2^8).
-- Se utiliza 1 Octeto para el NETID y 3 Octetos para el HOSTID.
+- No se divide en NETID y HOSTID ni se asigna a hosts: cada dirección identifica un grupo multicast.
 - Los 4 bits más significativos del primer octeto son 1110, lo que significa que las direcciones IP de clase D tienen un rango de 224 a 239 en el primer octeto.
 
 ### Clase E: Direcciones IP que van desde 240.0.0.0 hasta 255.255.255.255
 Se utilizan para fines de investigación y desarrollo, y no se utilizan en redes públicas.
-- La cantidad máxima de hosts por red es de 0.
-- La cantidad máxima de redes es de 256 (2^8).
-- Se utiliza 1 Octeto para el NETID y 3 Octetos para el HOSTID.
+- No se divide en NETID y HOSTID ni se asigna a hosts.
 - Los 4 bits más significativos del primer octeto son 1111, lo que significa que las direcciones IP de clase E tienen un rango de 240 a 255 en el primer octeto.
 
-### Dirección IP No especificada: 127.0.0.0
-Utilizada comúnmente para DHCP, para que el cliente pueda solicitar una dirección IP al servidor DHCP. Esta dirección no se puede utilizar como dirección de host en una red, ya que está reservada para fines especiales.
+### Dirección IP No especificada: 0.0.0.0
+Utilizada comúnmente para DHCP: es la IP origen del DHCPDISCOVER, cuando el cliente todavía no tiene dirección. Como destino en una tabla de ruteo, 0.0.0.0/0 representa la ruta por defecto. Esta dirección no se puede utilizar como dirección de host en una red, ya que está reservada para fines especiales.
 
-### LOOPBACK: Direcciones IP reservadas que van desde 127.0.0.1 hasta 127.255.255.255
-- La cantidad máxima de hosts por red es de 16.777.214 (2^24 - 2).
-- La cantidad máxima de redes es de 128 (2^7).
-- Se utiliza 1 Octeto para el NETID y 3 Octetos para el HOSTID.
+### LOOPBACK: 127.0.0.0/8 (127.0.0.1 a 127.255.255.254)
+- Cualquier dirección del bloque la responde la propia máquina (por ejemplo, `ping 127.0.0.1` o `ping 127.0.54.43`).
+- Ocupa una red clase A completa y nunca sale a la red.
 
 ## Direcciones IP privadas
 Las direcciones IP privadas son un conjunto de direcciones reservadas para su uso en redes internas y no son enrutables a través de Internet. Estas direcciones permiten que los dispositivos dentro de una red local se comuniquen entre sí sin necesidad de utilizar direcciones IP públicas. Las direcciones IP privadas se definen en el RFC 1918 y se dividen en tres rangos principales:

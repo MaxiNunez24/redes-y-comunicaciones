@@ -27,14 +27,16 @@ IP nace de la defensa de Estados Unidos en la guerra fría, para que en caso de 
 Dentro del a tabla de ruteo se agregaron lo que se conoce como máscaras de subred, que permiten dividir una red en subredes más pequeñas. Esto se hace para mejorar la eficiencia del enrutamiento y para permitir una mejor gestión de los recursos de red. Las máscaras de subred se utilizan para determinar qué parte de la dirección IP representa la red y qué parte representa el host. Agrandando la parte de Red y achicando la parte de Hosts. 
 
 ### Longitud de prefijo (Prefix Length)
-La longitud de prefijo es el número de bits utilizados para la parte de red de una dirección IP. Se representa en la notación **CIDR (Classless Inter-Domain Routing)** como un número después de la barra (/) en la dirección IP. Por ejemplo, en la dirección IP 192.168.1.1/24, la longitud de prefijo es 24. En la práctica ambas notaciones (CIDR y máscara de subred) se utilizan para representar la misma información, pero la notación CIDR es más concisa y fácil de leer. Si las longitudes de prefijo son iguales, las direcciones IP pertenecen a la misma red y quiere decir que las subredes fueron distribuidas equitativamente. Por ejemplo, las direcciones IP 192.168.1.1/24 y 192.168.1.2/24 pertenecen a la misma red.
+La longitud de prefijo es el número de bits utilizados para la parte de red de una dirección IP. Se representa en la notación **CIDR (Classless Inter-Domain Routing)** como un número después de la barra (/) en la dirección IP. Por ejemplo, en la dirección IP 192.168.1.1/24, la longitud de prefijo es 24. En la práctica ambas notaciones (CIDR y máscara de subred) se utilizan para representar la misma información, pero la notación CIDR es más concisa y fácil de leer. Dos direcciones pertenecen a la misma red si, al aplicarles la máscara (AND bit a bit), dan la misma dirección de red; tener la misma longitud de prefijo no alcanza. Por ejemplo, 192.168.1.1/24 y 192.168.1.2/24 pertenecen a la red 192.168.1.0/24, pero 192.168.1.1/24 y 192.168.2.1/24 no.
 
 ### Máscaras de subred
 Las máscaras de subred se utilizan para dividir una red en subredes más pequeñas. La máscara de subred se representa en notación decimal con puntos, al igual que las direcciones IP. Por ejemplo, la máscara de subred 255.255.255.0 representa una red con 24 bits para la parte de red y 8 bits para la parte de host.
 
 ### Cálculo de la máscara de subred
 La máscara de subred se puede calcular utilizando la longitud de prefijo. En ese sentido, la máscara de subred se puede calcular utilizando la siguiente fórmula:
-Máscara de subred = 256 - (2^(32 - longitud de prefijo))
+Valor del octeto donde termina el prefijo = 256 - 2^(bits de host dentro de ese octeto)
+
+Por ejemplo, /26: en el 4º octeto quedan 6 bits de host → 256 - 2^6 = 192 → 255.255.255.192. Para /20: en el 3er octeto quedan 4 bits de host → 256 - 2^4 = 240 → 255.255.240.0. (La fórmula 256 - 2^(32 - prefijo) solo funciona para prefijos entre /24 y /32.)
 
 ### Ejemplos
 Para una red de clase C con una dirección IP de 192.168.0.0 y una máscara de subred de /24, pero de la cual necesito 4 subredes, se puede calcular la nueva máscara de subred de la siguiente manera:
@@ -64,4 +66,9 @@ Necesito crear 4 subredes donde la red A tiene 70 hosts, la red B tiene 40 hosts
 - Red C: 25 hosts
 - Red D: 25 hosts
 2. Dada la dirección IP 193.168.4.0, se puede calcular la máscara de subred para cada subred utilizando la fórmula: 2^n - 2 >= número de hosts necesarios, donde n es el número de bits necesarios para representar los hosts. Por ejemplo, para la red A, se necesitan 7 bits para representar 70 hosts (2^7 - 2 = 126), por lo que la máscara de subred es /25. Para la red B, se necesitan 6 bits para representar 40 hosts (2^6 - 2 = 62), por lo que la máscara de subred es /26. Para las redes C y D, se necesitan 5 bits para representar 25 hosts (2^5 - 2 = 30), por lo que la máscara de subred es /27.
-3. Se puede calcular el rango de direcciones IP para cada subred utilizando la dirección IP de la red y la máscara de subred. Por ejemplo, para la red A, la dirección de red es, tomando la última división de la red asignada para esta misma, 193.168.4.128/25, por lo que el rango de direcciones IP es 
+3. Se asigna en orden de mayor a menor, tomando siempre la primera dirección disponible y respetando el tamaño de cada bloque:
+    - Red A: 193.168.4.0/25 → rango 193.168.4.1 - 193.168.4.126, broadcast 193.168.4.127
+    - Red B: 193.168.4.128/26 → rango 193.168.4.129 - 193.168.4.190, broadcast 193.168.4.191
+    - Red C: 193.168.4.192/27 → rango 193.168.4.193 - 193.168.4.222, broadcast 193.168.4.223
+    - Red D: 193.168.4.224/27 → rango 193.168.4.225 - 193.168.4.254, broadcast 193.168.4.255
+4. En este caso se usa el /24 completo sin direcciones sobrantes (128 + 64 + 32 + 32 = 256).

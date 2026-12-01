@@ -17,11 +17,11 @@ Es una variable que controla la cantidad de datos que un emisor puede enviar sin
 Window = Mínimo entre la ventana de recepción (RWND) y la ventana de congestión (CWND). La ventana de recepción (RWND) es el tamaño máximo de datos que el receptor puede aceptar sin desbordar su búfer, mientras que la ventana de congestión (CWND) es el tamaño máximo de datos que el emisor puede enviar sin recibir un acuse de recibo (ACK). El valor mínimo entre estas dos ventanas determina la cantidad máxima de datos que se pueden enviar en un momento dado.
 
 ## SS vs CA (Slow Start vs Congestion Avoidance) - Tahoe
-- Slow Start (SS): Es un algoritmo de orden **exponencial** que se utiliza al inicio de una conexión TCP para aumentar rápidamente el tamaño de cwnd. Comienza con un valor pequeño y lo duplica cada vez que se recibe un ACK, hasta alcanzar un umbral (ssthresh). Una vez alcanzado el umbral, se pasa al algoritmo de Congestion Avoidance.
+- Slow Start (SS): Es un algoritmo de orden **exponencial** que se utiliza al inicio de una conexión TCP para aumentar rápidamente el tamaño de cwnd. Comienza con cwnd = 1 MSS y suma 1 MSS por cada ACK recibido, lo que hace que se duplique en cada RTT, hasta alcanzar un umbral (ssthresh). Una vez alcanzado el umbral, se pasa al algoritmo de Congestion Avoidance.
 - Congestion Avoidance (CA): Es un algoritmo de orden **lineal** que se utiliza después de Slow Start para evitar la congestión en la red. En este algoritmo, el tamaño de cwnd se incrementa de manera más lenta, generalmente en una cantidad fija por cada RTT (Round Trip Time) hasta que se detecta congestión.
 
 ### ssthresh (slow start threshold)
-Es un umbral que determina cuándo se debe cambiar del algoritmo de Slow Start al de Congestion Avoidance. Cuando el tamaño de cwnd alcanza ssthresh, se pasa del crecimiento exponencial al crecimiento lineal para evitar la congestión en la red. Si se detecta congestión, el valor de ssthresh se ajusta a la mitad del tamaño actual de cwnd, y el tamaño de cwnd se reinicia a un valor pequeño para comenzar nuevamente el proceso de Slow Start.
+Es un umbral que determina cuándo se debe cambiar del algoritmo de Slow Start al de Congestion Avoidance. Cuando el tamaño de cwnd alcanza ssthresh, se pasa del crecimiento exponencial al crecimiento lineal para evitar la congestión en la red. Si se detecta congestión, el valor de ssthresh se ajusta a la mitad del tamaño actual de cwnd, y el tamaño de cwnd se reinicia a un valor pequeño para comenzar nuevamente el proceso de Slow Start (esto ocurre ante un Timeout, o ante 3 ACKs duplicados en Tahoe; en Reno, con 3 ACKs duplicados no se vuelve a Slow Start).
 
 ### RTT (Round Trip Time)
 Es el tiempo que toma un segmento de datos para viajar desde el emisor hasta el receptor y regresar al emisor. Se utiliza para calcular el RTO (Retransmission Timeout) y para ajustar el tamaño de la ventana de congestión.
@@ -32,27 +32,31 @@ Es el tiempo que toma un segmento de datos para viajar desde el emisor hasta el 
 - Fast Recovery: Es un mecanismo que permite al emisor recuperarse rápidamente de la pérdida de paquetes sin tener que reiniciar el proceso de Slow Start. Después de retransmitir un segmento perdido mediante Fast Retransmit, el emisor ajusta el tamaño de cwnd y ssthresh para continuar con el proceso de Congestion Avoidance, evitando así una caída drástica en la velocidad de transmisión.
 
 ## Fases
-1. **Slow Start**: El emisor comienza con un valor pequeño de cwnd y lo duplica cada vez que recibe un ACK.
+1. **Slow Start**: El emisor comienza con cwnd = 1 MSS y suma 1 MSS por cada ACK (se duplica por RTT).
     - Cuando cwnd alcanza ssthresh, se pasa a la fase de Congestion Avoidance.
-    - Si se detecta congestión (por ejemplo, mediante la recepción de 3 ACKs duplicados o un Timeout), se reduce el tamaño de cwnd a 1 MSS y se reinicia el proceso de Slow Start.
+    - Si hay un Timeout: ssthresh = cwnd/2, cwnd = 1 MSS y se reinicia Slow Start (igual en Tahoe y Reno).
+    - Si llegan 3 ACKs duplicados: en Tahoe se hace lo mismo que con el Timeout (cwnd = 1 MSS); en Reno se aplica Fast Retransmit y Fast Recovery.
     - Si no se detecta congestión, el emisor continúa con el proceso de Slow Start hasta que alcance ssthresh.
 
 2. **Congestion Avoidance**: El emisor incrementa cwnd de manera lineal para evitar la congestión.
-    - Si se detecta congestión, se reduce el tamaño de cwnd a la mitad y se ajusta ssthresh en consecuencia.
+    - Si llegan 3 ACKs duplicados (Reno): ssthresh = cwnd/2 y cwnd = ssthresh (algunos textos suman 3 MSS); sigue en Congestion Avoidance.
+    - Si hay un Timeout: ssthresh = cwnd/2, cwnd = 1 MSS y vuelve a Slow Start.
     - Si no se detecta congestión, el emisor continúa con el proceso de Congestion Avoidance hasta que se complete la transmisión de datos.
 
 3. **Fast Retransmit**: Si se reciben 3 ACKs duplicados, se retransmite el segmento perdido sin esperar al timeout.
     - Se reduce el tamaño de **cwnd** y de **ssthresh** a la **mitad** para continuar con el proceso de Congestion Avoidance.
     - Si no se detecta congestión, el emisor continúa con el proceso de Congestion Avoidance hasta que se complete la transmisión de datos.
 
-4. **Fast Recovery**: El emisor se recupera rápidamente de la pérdida de paquetes.
-    - Se ajusta
+4. **Fast Recovery** (Reno): El emisor se recupera rápidamente de la pérdida de paquetes.
+    - Se ajusta ssthresh = cwnd/2 y cwnd = ssthresh + 3 MSS (los 3 ACKs duplicados indican 3 segmentos que sí llegaron).
+    - Por cada ACK duplicado adicional se suma 1 MSS.
+    - Cuando llega un ACK nuevo, cwnd = ssthresh y se continúa en Congestion Avoidance, sin volver a Slow Start.
 
 ## Timeout vs 3 Dup ACKs
 Cuando se reciben 3 ACKs duplicados, se considera que ha habido una pérdida de paquetes y se inicia un proceso de retransmisión rápida. En lugar de esperar a que se produzca un Timeout, el emisor retransmite el segmento perdido y continúa con el proceso de Congestion Avoidance.
 
 ### Dato sobre Timeout
-El Timeout es siempre 4 veces más grande que el RTT (Round Trip Time) estimado, y se calcula utilizando un algoritmo de estimación de RTT y su variación. Cuando se produce un Timeout, se considera que ha habido una pérdida de paquetes y se reduce el tamaño de cwnd a 1 MSS (Maximum Segment Size) y se reinicia el proceso de Slow Start.
+El Timeout (RTO) se calcula como RTO = EstimatedRTT + 4 × DevRTT: el 4 multiplica a la desviación del RTT, no al RTT. Se obtiene con un algoritmo de estimación de RTT y su variación (ver [TCP](TCP.md)). Cuando se produce un Timeout, se considera que ha habido una pérdida de paquetes y se reduce el tamaño de cwnd a 1 MSS (Maximum Segment Size) y se reinicia el proceso de Slow Start.
 
 ## AIMD (Additive Increase / Multiplicative Decrease)
 El algoritmo AIMD es un enfoque de control de congestión que se basa en la idea de aumentar la ventana de congestión (CWND) de manera aditiva cuando no hay congestión, y disminuirla de manera multiplicativa cuando se detecta congestión. Este enfoque ayuda a mantener un equilibrio entre la utilización del ancho de banda y la estabilidad de la red.
