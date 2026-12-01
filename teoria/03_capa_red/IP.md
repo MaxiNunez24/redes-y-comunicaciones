@@ -38,6 +38,53 @@ Valor del octeto donde termina el prefijo = 256 - 2^(bits de host dentro de ese 
 
 Por ejemplo, /26: en el 4º octeto quedan 6 bits de host → 256 - 2^6 = 192 → 255.255.255.192. Para /20: en el 3er octeto quedan 4 bits de host → 256 - 2^4 = 240 → 255.255.240.0. (La fórmula 256 - 2^(32 - prefijo) solo funciona para prefijos entre /24 y /32.)
 
+### Truco del 32: de cantidad de hosts a prefijo
+1. Sumar 2 a los hosts necesarios (dirección de red y broadcast), más el crecimiento previsto.
+2. Buscar la menor potencia de 2 que alcance: el exponente `h` son los bits de host.
+3. **Prefijo = 32 - h**.
+
+```
+70 hosts  -> 72  -> 2^7 = 128 >= 72  -> h = 7 -> 32 - 7 = /25
+25 hosts  -> 27  -> 2^5 = 32  >= 27  -> h = 5 -> 32 - 5 = /27
+enlace    -> 2+2 -> 2^2 = 4          -> h = 2 -> 32 - 2 = /30
+62 hosts  -> 64  -> 2^6 = 64         -> /26 justo
+63 hosts  -> 65  -> 2^7 = 128        -> /25 (trampa)
+```
+
+Al revés: h = 32 - prefijo y hosts = 2^h - 2.
+
+### Máscaras en binario
+Cada octeto tiene 8 bits con pesos `128 64 32 16 8 4 2 1`. La máscara son unos seguidos (red) y después ceros (host); el valor del octeto es la suma de los pesos en 1. El salto de bloque es 2^(ceros del octeto).
+
+| Prefijo | Binario del último octeto | Valor | Bloque | Hosts |
+|---|---|---|---|---|
+| /24 | 00000000 | 0 | 256 | 254 |
+| /25 | 10000000 | 128 | 128 | 126 |
+| /26 | 11000000 | 192 | 64 | 62 |
+| /27 | 11100000 | 224 | 32 | 30 |
+| /28 | 11110000 | 240 | 16 | 14 |
+| /29 | 11111000 | 248 | 8 | 6 |
+| /30 | 11111100 | 252 | 4 | 2 |
+
+Ejemplo `192.168.10.130/27` (el `|` separa red de host):
+
+```
+IP         11000000.10101000.00001010.100|00010   192.168.10.130
+Máscara    11111111.11111111.11111111.111|00000   255.255.255.224
+Red        11000000.10101000.00001010.100|00000   192.168.10.128   (bits de host en 0)
+Broadcast  11000000.10101000.00001010.100|11111   192.168.10.159   (bits de host en 1)
+```
+
+Sumarización: se escriben las redes en binario y se cuentan los bits iguales desde la izquierda.
+
+```
+198.10.0.0   11000110.00001010.000000|00.00000000
+198.10.1.0   11000110.00001010.000000|01.00000000
+198.10.2.0   11000110.00001010.000000|10.00000000
+198.10.3.0   11000110.00001010.000000|11.00000000
+             22 bits iguales -> 198.10.0.0/22
+```
+
 ### Ejemplos
 Para una red de clase C con una dirección IP de 192.168.0.0 y una máscara de subred de /24, pero de la cual necesito 4 subredes, se puede calcular la nueva máscara de subred de la siguiente manera:
 1. Determinar el número de subredes necesarias: 4 subredes.

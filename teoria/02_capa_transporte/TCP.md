@@ -44,7 +44,7 @@ El proceso de cierre de una conexión TCP puede ser iniciado por cualquiera de l
 
 
 ## Conceptos importantes
-- Sólo se va a incrementar en SEQ cuando se envíen datos, no cuando se envíen ACKs o segmentos sin datos.
+- El SEQ sólo se incrementa cuando el segmento lleva **SYN**, **FIN** o **datos** (LEN > 0). SYN y FIN suman 1 aunque no lleven datos; los datos suman LEN. Un ACK puro (sin datos, sin SYN ni FIN) no lo incrementa: el siguiente segmento sale con el mismo SEQ.
 - El número de secuencia (SEQ) es un número de 32 bits que se utiliza para identificar el orden de los segmentos enviados. Cada segmento enviado incrementa el número de secuencia en función del tamaño de los datos enviados. Se inicia con un número de secuencia inicial (ISN) que se negocia durante el establecimiento de la conexión. Después es la suma del número de bytes enviados, por lo que si se envían 100 bytes, el siguiente segmento tendrá un SEQ incrementado en 100. 
 
 
